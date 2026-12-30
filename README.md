@@ -1,0 +1,86 @@
+# Head-Tracked 3D Solar System
+
+![Head-Tracked 3D Solar System](assets/preview.jpg)
+
+A real-time **off-axis 3D window** (Kooima / Johnny Lee generalized perspective projection) powered by your webcam and **real JPL J2000 orbital mechanics** — turning any flat monitor into a physical portal into the live Solar System.
+
+Move your head left, right, up, down, or closer to peek behind planets, around Saturn's rings, across Earth's rotating cloud layer, and through glowing sun-opposed comet tails — no VR headset or 3D glasses required.
+
+---
+
+## ✨ Highlights
+
+- **True Off-Axis Perspective Projection** — The screen plane sits locked at `z = 0`; the asymmetric camera frustum updates every frame so planets recede deep inside your monitor while foreground objects float *in front of the glass*.
+- **Live Real-Time JPL J2000 Orbits (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)** plus **Earth's Moon** straight from your PC clock.
+- **Real NASA / Spacecraft Surface Textures** — Includes local mission maps (SDO, MESSENGER, Magellan, Blue Marble, LRO, Viking/MRO, Cassini, Voyager 2):
+  - Topographic **bump relief** on Mercury, Venus, Earth, Moon, and Mars
+  - **Earth** with glossy oceans / matte continents (`roughnessMap`), a **separate rotating translucent cloud layer**, and soft atmospheric limb glow
+  - **Saturn** & **Uranus** with real translucent RGBA ring maps
+  - **4K 360° Milky Way sky dome** sitting behind the 3D parallax starfield
+  - Instant procedural texture fallback if any image fails to load
+- **3D Comets with Sun-Opposed Tails** — **1P/Halley** (real retrograde eccentric orbit) and **C/2026 A1** (active inner-system visitor) with dynamically oriented cyan **ion tails**, curved warm-gold **dust tails**, wake particles, and distance-scaled intensity.
+- **Click-to-Zoom Planet Focus** — Click any planet or the Sun to smoothly glide into close-up (`z ≈ -1.35`) with a live info pill showing **AU distance**, **heliocentric longitude**, and **axial tilt**. Press `Esc` or click empty space to pull back out.
+- **4 Switchable 3D Scenes (`1`–`4`)** — `Holo Room`, `Target Box`, `Solar System` *(default)*, and `Obsidian Gallery`.
+- **Smooth One-Euro Head-Tracking** — Runs natively in browsers via MediaPipe `FaceLandmarker` (GPU with CPU fallback), plus an optional **auto-releasing OpenCV + YuNet desktop bridge** for **Lively Wallpaper** that frees your webcam whenever you launch Streamlabs, OBS, or Apex Legends.
+
+---
+
+## 🚀 Quick Start
+
+### 1. Instant Browser Experience (Any HTTPS Host)
+Download **`HeadTracked_3D_Solar_System_Web.zip`** from the [**Latest Release**](https://github.com/ArcaneDomain/head-tracked-3d-solar-system/releases/latest) (or host `index.html`, `app.js`, `vendor/three.module.js`, `textures/`, and `CREDITS.txt` on GitHub Pages, Cloudflare Pages, Netlify, or your own HTTPS site).
+
+1. Open the page in Chrome, Brave, Edge, or Firefox over **HTTPS** (or `localhost`).
+2. Click **Allow** for webcam access *(or move your mouse to preview)*.
+3. Press **`F`** for fullscreen and **`Space`** to recenter.
+
+### 2. Lively Wallpaper (Windows 11 — 1-Drag Install)
+1. Install [**Lively Wallpaper**](https://www.rocksdanister.com/lively/) (free & open-source).
+2. Download **`HeadTracked_3D_Solar_System_Lively.zip`** from the [**Latest Release**](https://github.com/ArcaneDomain/head-tracked-3d-solar-system/releases/latest).
+3. Drag the `.zip` straight into Lively Wallpaper.
+4. Right-click the wallpaper in Lively → **Customize** to switch scenes, focus planets, toggle **Orbit Paths / Planet Labels / Comets & Tails**, or switch between **Real-Time (`Now`)** and **Time-Lapse** (`1 Hour/s` → `1 Month/s`).
+
+> Mouse parallax works immediately out of the box inside Lively! Want live **webcam head-tracking directly on your desktop wallpaper** too? Run the optional local bridge below.
+
+### 3. Optional Desktop Webcam Bridge (for Lively Wallpaper)
+Because Lively's sandboxed WebView2 doesn't display a camera permission prompt, this repo ships a lightweight localhost-only (`127.0.0.1:8787`) Python bridge using **OpenCV + YuNet** eye-landmark detection:
+
+```powershell
+git clone https://github.com/ArcaneDomain/head-tracked-3d-solar-system.git
+cd head-tracked-3d-solar-system
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.\Launch_HeadTrack_3D.bat
+```
+
+- **Auto-releases your webcam automatically** via a zero-overhead Win32 process snapshot whenever `Streamlabs`, `OBS`, or `Apex Legends` starts, when Lively stays paused (>12s), or when you uncheck **Desktop Webcam Head-Tracking** in Lively Customize.
+- Includes a **self-healing capture watchdog** (alternates `DSHOW` / `MSMF` if a USB camera stalls).
+
+---
+
+## 🎮 Controls & Shortcuts
+
+| Control | Action |
+|---|---|
+| **Click any planet / Sun** | Smooth close-up zoom with live telemetry pill |
+| **`Esc`** or click empty space | Zoom back out to the full Solar System |
+| **`1` – `4`** | Switch scenes (`Holo Room`, `Target Box`, `Solar System`, `Obsidian`) |
+| **`Space`** | Recenter head-tracking origin |
+| **`F`** | Toggle fullscreen *(strongest floating-glass illusion)* |
+| **`H`** | Show / hide HUD controls |
+
+---
+
+## 🔒 Privacy
+
+All webcam processing happens **100% locally on your own device** (either in-browser via MediaPipe WASM/WebGL or via `127.0.0.1:8787` on loopback only). No camera frames or tracking data are ever uploaded or sent anywhere. Public web deployments automatically hide the desktop bridge toggle and make **zero** localhost requests.
+
+---
+
+## 🙏 Credits & License
+
+- **Planetary Texture Maps:** NASA / JPL / USGS mission imagery packaged via Planet Pixel Emporium / [`jeromeetienne/threex.planets`](https://github.com/jeromeetienne/threex.planets) — see [`CREDITS.txt`](CREDITS.txt).
+- **3D Engine:** [Three.js](https://threejs.org/) (MIT, bundled locally in `vendor/three.module.js`).
+- **In-Browser Tracking:** [MediaPipe Tasks Vision](https://developers.google.com/mediapipe) (Apache 2.0).
+- **Orbital Math:** JPL / E.M. Standish J2000 Keplerian Elements (1800–2050 AD).
+- **License:** [MIT](LICENSE) © 2026 Arcane Domain.

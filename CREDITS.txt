@@ -1,0 +1,13 @@
+Head-Tracked 3D Solar System — Credits & Licenses
+=================================================
+
+Planetary Texture Maps:
+- Derived from NASA / JPL / USGS spacecraft mission imagery
+  (SDO, MESSENGER, Magellan, Blue Marble, LRO, Viking/MRO, Cassini, Voyager 2)
+  packaged via Planet Pixel Emporium / jeromeetienne/threex.planets (MIT):
+  https://github.com/jeromeetienne/threex.planets
+
+Libraries:
+- Three.js (MIT): https://threejs.org/
+- MediaPipe Tasks Vision (Apache 2.0): https://developers.google.com/mediapipe
+- Orbital Mechanics: JPL / E.M. Standish J2000 Keplerian Elements (1800–2050 AD)

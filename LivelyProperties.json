@@ -1,0 +1,87 @@
+{
+  "scene": {
+    "type": "dropdown",
+    "value": 2,
+    "text": "3D Scene",
+    "items": [
+      "Holo Room",
+      "Target Box",
+      "Solar System",
+      "Obsidian Gallery"
+    ]
+  },
+  "focusTarget": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Focus Target",
+    "items": [
+      "Full Solar System",
+      "Sun",
+      "Mercury",
+      "Venus",
+      "Earth",
+      "Mars",
+      "Jupiter",
+      "Saturn",
+      "Uranus",
+      "Neptune"
+    ]
+  },
+  "solarSpeed": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Solar System Time Speed",
+    "items": [
+      "Real-Time (Now)",
+      "1 Hour / sec",
+      "1 Day / sec",
+      "1 Week / sec",
+      "1 Month / sec"
+    ]
+  },
+  "showOrbits": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show Orbit Paths"
+  },
+  "showLabels": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show Planet Labels"
+  },
+  "showComets": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show Comets & Tails"
+  },
+  "useWebcamBridge": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Desktop Webcam Head-Tracking"
+  },
+  "strength": {
+    "max": 2.5,
+    "min": 0.5,
+    "step": 0.05,
+    "text": "Parallax Strength",
+    "type": "slider",
+    "value": 1.35
+  },
+  "depth": {
+    "max": 2.0,
+    "min": 0.0,
+    "step": 0.05,
+    "text": "Z-Depth Sensitivity",
+    "type": "slider",
+    "value": 1.0
+  },
+  "mirrorX": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Mirror X"
+  },
+  "recenter": {
+    "type": "button",
+    "text": "Recenter View"
+  }
+}
