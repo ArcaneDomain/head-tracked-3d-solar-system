@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Head-Tracked 3D Solar System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap" rel="stylesheet" />
   <script type="importmap">
     {
       "imports": {
@@ -43,6 +46,103 @@
       width: 100%;
       height: 100%;
       display: block;
+    }
+
+    .label-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .obs-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      will-change: transform, opacity;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+      font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      color: var(--lbl-color, #e8dcc4);
+    }
+
+    .obs-label.visible {
+      opacity: 0.94;
+    }
+
+    .obs-label.clickable {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    .obs-label.clickable:hover .obs-name {
+      color: #ffffff;
+      text-shadow: 0 0 12px var(--lbl-glow, rgba(255, 220, 160, 0.75)), 0 1px 4px rgba(0, 0, 0, 0.95);
+    }
+
+    .obs-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.20em;
+      text-transform: uppercase;
+      line-height: 1;
+      padding: 2px 4px 3px;
+      border-bottom: 1px solid var(--lbl-rule, rgba(232, 220, 196, 0.32));
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .obs-label.is-focused .obs-name {
+      font-size: 13px;
+      letter-spacing: 0.26em;
+      border-bottom-color: var(--lbl-color, #f4dfb4);
+    }
+
+    .obs-stem {
+      width: 1px;
+      height: 11px;
+      background: linear-gradient(to bottom, var(--lbl-rule, rgba(232, 220, 196, 0.55)), rgba(232, 220, 196, 0.08));
+    }
+
+    .obs-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--lbl-color, #e8dcc4);
+      box-shadow: 0 0 6px var(--lbl-glow, rgba(232, 220, 196, 0.7));
+    }
+
+    .obs-label.comet-label .obs-name {
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      border-bottom-style: dotted;
+    }
+
+    .obs-label.comet-label .obs-stem {
+      height: 8px;
+    }
+
+    .obs-label.moon-label .obs-name {
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      border-bottom-color: rgba(232, 220, 196, 0.24);
+    }
+
+    .obs-label.moon-label .obs-stem {
+      height: 7px;
+    }
+
+    .obs-label.moon-label .obs-dot {
+      width: 3px;
+      height: 3px;
     }
 
     .hud {
@@ -416,7 +516,9 @@
       font-size: 13px;
       font-weight: 600;
       color: var(--text);
-      letter-spacing: 0.02em;
+      font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
     }
 
     .focus-stats {
@@ -435,6 +537,7 @@
 </head>
 <body>
   <canvas id="viewport"></canvas>
+  <div id="labelLayer" class="label-layer" aria-hidden="true"></div>
   <video id="webcamVideo" autoplay playsinline muted></video>
 
   <button id="hudShowBtn" class="hud-toggle-chip" type="button">HUD (H)</button>

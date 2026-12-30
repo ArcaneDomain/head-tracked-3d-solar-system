@@ -11,7 +11,9 @@ Move your head left, right, up, down, or closer to peek behind planets, around S
 ## ✨ Highlights
 
 - **True Off-Axis Perspective Projection** — The screen plane sits locked at `z = 0`; the asymmetric camera frustum updates every frame so planets recede deep inside your monitor while foreground objects float *in front of the glass*.
-- **Live Real-Time JPL J2000 Orbits (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)** plus **Earth's Moon** straight from your PC clock.
+- **Live Real-Time JPL J2000 Orbits (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)** straight from your PC clock.
+- **15 Iconic Solar System Moons** — Earth's **Moon** (real LRO texture + bump map), Mars's **Phobos & Deimos**, Jupiter's 4 **Galilean moons** (**Io, Europa, Ganymede, Callisto** in real 1:2:4 Laplace resonance), Saturn's **Enceladus, Rhea, Titan** *(with amber haze halo)*, & **Iapetus**, Uranus's vertical-plane **Miranda, Ariel, Titania & Oberon**, and Neptune's retrograde **Triton** — their delicate orbit rings and mini labels fade in smoothly when you zoom into a planet, keeping the full-system view clean.
+- **Classic Observatory Vector Labels** — Crisp 3D-projected HTML/DOM astronomical typography (`Cinzel` with classic serif fallback), fine hairline stems, and clickable planet/Sun names that stay razor-sharp at every zoom level.
 - **Real NASA / Spacecraft Surface Textures** — Includes local mission maps (SDO, MESSENGER, Magellan, Blue Marble, LRO, Viking/MRO, Cassini, Voyager 2):
   - Topographic **bump relief** on Mercury, Venus, Earth, Moon, and Mars
   - **Earth** with glossy oceans / matte continents (`roughnessMap`), a **separate rotating translucent cloud layer**, and soft atmospheric limb glow
@@ -21,7 +23,7 @@ Move your head left, right, up, down, or closer to peek behind planets, around S
 - **3D Comets with Sun-Opposed Tails** — **1P/Halley** (real retrograde eccentric orbit) and **C/2026 A1** (active inner-system visitor) with dynamically oriented cyan **ion tails**, curved warm-gold **dust tails**, wake particles, and distance-scaled intensity.
 - **Click-to-Zoom Planet Focus** — Click any planet or the Sun to smoothly glide into close-up (`z ≈ -1.35`) with a live info pill showing **AU distance**, **heliocentric longitude**, and **axial tilt**. Press `Esc` or click empty space to pull back out.
 - **4 Switchable 3D Scenes (`1`–`4`)** — `Holo Room`, `Target Box`, `Solar System` *(default)*, and `Obsidian Gallery`.
-- **Smooth One-Euro Head-Tracking** — Runs natively in browsers via MediaPipe `FaceLandmarker` (GPU with CPU fallback), plus an optional **auto-releasing OpenCV + YuNet desktop bridge** for **Lively Wallpaper** that frees your webcam whenever you launch Streamlabs, OBS, or Apex Legends.
+- **Smooth One-Euro Head-Tracking** — Runs natively in browsers via MediaPipe `FaceLandmarker` (GPU with CPU fallback), plus an optional **auto-releasing OpenCV + YuNet desktop bridge** for **Lively Wallpaper** that frees your webcam whenever you launch a fullscreen game, Streamlabs, OBS, or a video-call app.
 
 ---
 

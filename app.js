@@ -48,6 +48,7 @@ class OneEuroFilter {
 // DOM References
 // ---------------------------------------------------------------------------
 const canvas = document.getElementById("viewport");
+const labelLayer = document.getElementById("labelLayer");
 const video = document.getElementById("webcamVideo");
 const hud = document.getElementById("hud");
 const hudShowBtn = document.getElementById("hudShowBtn");
@@ -299,6 +300,7 @@ function applyOffAxisProjection(ex, ey, ez) {
   camera.rotation.set(0, 0, 0);
   camera.projectionMatrix.makePerspective(left, right, top, bottom, near, far);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  camera.updateMatrixWorld();
 }
 
 // ---------------------------------------------------------------------------
@@ -1096,45 +1098,150 @@ function createBodyTexture(name) {
   return tex;
 }
 
-function createPlanetLabelSprite(text, accentHex = "#9cefff") {
-  const cw = 256;
-  const ch = 64;
+const MAJOR_MOONS = {
+  Mars: [
+    { name: "Phobos", dist: 0.095, radius: 0.0085, scale: [1.28, 0.92, 1.05], periodDays: 0.3189, incDeg: 1.1, phaseDeg: 40, color: "#9c8b7e", type: "rock" },
+    { name: "Deimos", dist: 0.132, radius: 0.0065, scale: [1.22, 0.88, 1.02], periodDays: 1.2624, incDeg: 1.8, phaseDeg: 215, color: "#b5a698", type: "rock" },
+  ],
+  Jupiter: [
+    { name: "Io", dist: 0.235, radius: 0.017, periodDays: 1.7691, incDeg: 0.05, phaseDeg: 25, color: "#ebd06b", type: "io" },
+    { name: "Europa", dist: 0.285, radius: 0.015, periodDays: 3.5512, incDeg: 0.47, phaseDeg: 148, color: "#dde9f2", type: "europa" },
+    { name: "Ganymede", dist: 0.345, radius: 0.022, periodDays: 7.1546, incDeg: 0.20, phaseDeg: 262, color: "#bdb2a4", type: "ganymede" },
+    { name: "Callisto", dist: 0.415, radius: 0.020, periodDays: 16.6890, incDeg: 0.19, phaseDeg: 35, color: "#8c8176", type: "callisto" },
+  ],
+  Saturn: [
+    { name: "Enceladus", dist: 0.348, radius: 0.010, periodDays: 1.3702, incDeg: 0.02, phaseDeg: 70, color: "#f0f7ff", type: "ice" },
+    { name: "Rhea", dist: 0.388, radius: 0.013, periodDays: 4.5182, incDeg: 0.35, phaseDeg: 195, color: "#d5dae0", type: "rock" },
+    { name: "Titan", dist: 0.445, radius: 0.023, periodDays: 15.9454, incDeg: 0.35, phaseDeg: 310, color: "#e5b462", type: "titan", hasAtmo: true },
+    { name: "Iapetus", dist: 0.515, radius: 0.013, periodDays: 79.3215, incDeg: 15.47, phaseDeg: 125, color: "#cfc5b0", type: "iapetus" },
+  ],
+  Uranus: [
+    { name: "Miranda", dist: 0.212, radius: 0.0085, periodDays: 1.4135, incDeg: 4.23, phaseDeg: 15, color: "#cddce2", type: "ice" },
+    { name: "Ariel", dist: 0.248, radius: 0.011, periodDays: 2.5204, incDeg: 0.26, phaseDeg: 115, color: "#dce8ec", type: "ice" },
+    { name: "Titania", dist: 0.292, radius: 0.0135, periodDays: 8.7059, incDeg: 0.34, phaseDeg: 230, color: "#cfc9c2", type: "rock" },
+    { name: "Oberon", dist: 0.336, radius: 0.013, periodDays: 13.4632, incDeg: 0.06, phaseDeg: 325, color: "#b8b0a8", type: "rock" },
+  ],
+  Neptune: [
+    { name: "Triton", dist: 0.215, radius: 0.016, periodDays: -5.8769, incDeg: 23.0, phaseDeg: 160, color: "#ebd7d1", type: "triton" },
+  ],
+};
+
+function createMoonTexture(type, baseColor = "#c8c4be") {
+  const w = 256;
+  const h = 128;
   const c = document.createElement("canvas");
-  c.width = cw;
-  c.height = ch;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext("2d");
 
-  ctx.font = "600 26px 'Segoe UI', system-ui, sans-serif";
-  const tw = Math.min(cw - 24, ctx.measureText(text).width);
-  const pillW = tw + 28;
-  const pillH = 38;
-  const x = (cw - pillW) * 0.5;
-  const y = (ch - pillH) * 0.5;
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = "rgba(6, 10, 20, 0.62)";
-  ctx.strokeStyle = "rgba(180, 225, 255, 0.32)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  if (ctx.roundRect) {
-    ctx.roundRect(x, y, pillW, pillH, 19);
+  const dots = (n, colFn, minR = 1, maxR = 6) => {
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = colFn();
+      ctx.beginPath();
+      ctx.arc(Math.random() * w, Math.random() * h, minR + Math.random() * (maxR - minR), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+
+  if (type === "io") {
+    dots(75, () => Math.random() > 0.4 ? "rgba(214,154,32,0.45)" : "rgba(255,244,160,0.42)", 3, 14);
+    dots(28, () => "rgba(68,36,16,0.55)", 1, 4);
+  } else if (type === "europa") {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#d8e6f0");
+    g.addColorStop(0.5, "#eef4f8");
+    g.addColorStop(1, "#cadce8");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(162,118,98,0.34)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 24; i++) {
+      ctx.beginPath();
+      ctx.moveTo(Math.random() * w, Math.random() * h);
+      ctx.lineTo(Math.random() * w, Math.random() * h);
+      ctx.stroke();
+    }
+  } else if (type === "titan") {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#b88232");
+    g.addColorStop(0.35, "#e6b458");
+    g.addColorStop(0.65, "#f0c874");
+    g.addColorStop(1, "#b07b2e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 24; i++) {
+      ctx.fillStyle = `rgba(255,232,175,${0.05 + Math.random() * 0.08})`;
+      ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 7);
+    }
+  } else if (type === "iapetus") {
+    ctx.fillStyle = "#4b3e35";
+    ctx.fillRect(0, 0, w * 0.48, h);
+    ctx.fillStyle = "#dfd8c8";
+    ctx.fillRect(w * 0.48, 0, w * 0.52, h);
+    dots(50, () => "rgba(120,104,90,0.28)", 2, 9);
+  } else if (type === "triton") {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#dec6c0");
+    g.addColorStop(0.5, "#f0dcd6");
+    g.addColorStop(1, "#ccb2aa");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    dots(80, () => "rgba(165,126,118,0.25)", 2, 7);
+  } else if (type === "ice") {
+    dots(60, () => Math.random() > 0.5 ? "rgba(255,255,255,0.38)" : "rgba(145,165,180,0.28)", 1, 6);
   } else {
-    ctx.rect(x, y, pillW, pillH);
+    dots(95, () => Math.random() > 0.5 ? "rgba(65,60,55,0.38)" : "rgba(215,208,198,0.24)", 1, 7);
   }
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = accentHex;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, cw * 0.5, ch * 0.5 + 1);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, opacity: 0.92 });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(0.56, 0.14, 1);
-  sprite.renderOrder = 10;
-  return sprite;
+  return tex;
+}
+
+function clearObservatoryLabels() {
+  if (labelLayer) labelLayer.innerHTML = "";
+}
+
+function createObservatoryLabel(text, { color = "#efe2c6", kind = "planet", focusName = "" } = {}) {
+  const el = document.createElement("div");
+  el.className = `obs-label ${kind}-label${focusName ? " clickable" : ""}`;
+  el.style.setProperty("--lbl-color", color);
+  el.style.setProperty("--lbl-rule", `${color}66`);
+  el.style.setProperty("--lbl-glow", `${color}aa`);
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "obs-name";
+  nameSpan.textContent = text;
+  const stem = document.createElement("span");
+  stem.className = "obs-stem";
+  const dot = document.createElement("span");
+  dot.className = "obs-dot";
+  el.append(nameSpan, stem, dot);
+  if (focusName) {
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setFocusTarget(focusName);
+    });
+  }
+  if (labelLayer) labelLayer.appendChild(el);
+  return el;
+}
+
+function buildMoonOrbitRing(dist, incDeg, material) {
+  const pts = [];
+  const inc = incDeg * DEG;
+  const samples = 72;
+  for (let i = 0; i < samples; i++) {
+    const theta = (i / samples) * Math.PI * 2;
+    pts.push(new THREE.Vector3(
+      dist * Math.cos(theta),
+      dist * Math.sin(theta) * Math.sin(inc),
+      -dist * Math.sin(theta) * Math.cos(inc)
+    ));
+  }
+  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), material);
 }
 
 function formatUtcTimestamp(ms) {
@@ -1358,13 +1465,14 @@ function buildSolarSystem(w) {
   );
   solarGroup.add(beltPoints);
 
-  // Orbit paths group & labels group
+  // Orbit paths group
   const orbitLinesGroup = new THREE.Group();
-  const labelsGroup = new THREE.Group();
-  solarGroup.add(orbitLinesGroup, labelsGroup);
+  solarGroup.add(orbitLinesGroup);
 
   const refT = (getJulianDate(state.simTimeMs) - 2451545.0) / 36525.0;
   const planetNodes = [];
+  const moonNodes = [];
+  const moonOrbitControls = {};
   let moonMesh = null;
   let earthPivot = null;
   let earthCloudsMesh = null;
@@ -1536,6 +1644,67 @@ function buildSolarSystem(w) {
         moonMat.bumpScale = 0.004;
         moonMat.needsUpdate = true;
       });
+
+      const earthMoonOrbitMat = new THREE.LineBasicMaterial({
+        color: el.orbitColor,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const earthMoonOrbitsGroup = new THREE.Group();
+      earthMoonOrbitsGroup.add(buildMoonOrbitRing(0.148, 5.145, earthMoonOrbitMat));
+      earthMoonOrbitsGroup.visible = false;
+      pivot.add(earthMoonOrbitsGroup);
+      moonOrbitControls.Earth = { group: earthMoonOrbitsGroup, mat: earthMoonOrbitMat, count: 1 };
+
+      const earthMoonLabelEl = createObservatoryLabel("Moon", { color: "#d9e0ea", kind: "moon" });
+      moonNodes.push({ parentName: "Earth", mesh: moonMesh, radius: 0.024, spec: null, labelEl: earthMoonLabelEl });
+    }
+
+    // Major known moons for Mars, Jupiter, Saturn, Uranus, and Neptune
+    const moonSpecs = MAJOR_MOONS[el.name];
+    if (moonSpecs && moonSpecs.length > 0) {
+      const mOrbitMat = new THREE.LineBasicMaterial({
+        color: el.orbitColor,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      const mOrbitsGroup = new THREE.Group();
+      mOrbitsGroup.visible = false;
+      tiltGroup.add(mOrbitsGroup);
+      moonOrbitControls[el.name] = { group: mOrbitsGroup, mat: mOrbitMat, count: moonSpecs.length };
+
+      moonSpecs.forEach((m) => {
+        mOrbitsGroup.add(buildMoonOrbitRing(m.dist, m.incDeg, mOrbitMat));
+        const mMat = new THREE.MeshStandardMaterial({
+          map: createMoonTexture(m.type, m.color),
+          roughness: m.type === "ice" || m.type === "europa" ? 0.55 : 0.88,
+          metalness: 0.04,
+          emissive: m.color,
+          emissiveIntensity: 0.04,
+        });
+        const mMesh = new THREE.Mesh(new THREE.SphereGeometry(m.radius, 24, 18), mMat);
+        if (m.scale) mMesh.scale.set(m.scale[0], m.scale[1], m.scale[2]);
+        if (m.hasAtmo) {
+          const halo = new THREE.Mesh(
+            new THREE.SphereGeometry(m.radius * 1.18, 20, 14),
+            new THREE.MeshBasicMaterial({
+              color: 0xffb84d,
+              transparent: true,
+              opacity: 0.22,
+              blending: THREE.AdditiveBlending,
+              side: THREE.BackSide,
+              depthWrite: false,
+            })
+          );
+          mMesh.add(halo);
+        }
+        tiltGroup.add(mMesh);
+
+        const mLabelEl = createObservatoryLabel(m.name, { color: m.color, kind: "moon" });
+        moonNodes.push({ parentName: el.name, mesh: mMesh, radius: m.radius, spec: m, labelEl: mLabelEl });
+      });
     }
 
     solarGroup.add(pivot);
@@ -1550,22 +1719,18 @@ function buildSolarSystem(w) {
     activeSolarPickables.push(hitSphere);
 
     const accentHex = `#${el.orbitColor.toString(16).padStart(6, "0")}`;
-    const labelSprite = createPlanetLabelSprite(el.name, accentHex);
-    labelsGroup.add(labelSprite);
+    const labelEl = createObservatoryLabel(el.name, { color: accentHex, kind: "planet", focusName: el.name });
 
-    planetNodes.push({ el, pivot, bodyMesh, labelSprite });
+    planetNodes.push({ el, pivot, bodyMesh, labelEl });
   });
 
-  // Subtle Sun label
-  const sunLabel = createPlanetLabelSprite("Sun", "#ffd97d");
-  sunLabel.position.set(0, 0.44, 0);
-  labelsGroup.add(sunLabel);
+  // Subtle Sun label (vector DOM overlay)
+  const sunLabelEl = createObservatoryLabel("Sun", { color: "#ffd97d", kind: "planet", focusName: "Sun" });
 
   // 3D Comets with dynamically sun-opposed Ion (cyan) & Dust (warm gold) tails
   const cometsGroup = new THREE.Group();
   const cometOrbitLinesGroup = new THREE.Group();
-  const cometLabelsGroup = new THREE.Group();
-  solarGroup.add(cometsGroup, cometOrbitLinesGroup, cometLabelsGroup);
+  solarGroup.add(cometsGroup, cometOrbitLinesGroup);
 
   const cometNodes = [];
   const upVec = new THREE.Vector3(0, 1, 0);
@@ -1667,29 +1832,62 @@ function buildSolarSystem(w) {
     pivot.add(nucleus, coma, ionTail, dustTail);
     cometsGroup.add(pivot);
 
-    const cLabel = createPlanetLabelSprite(ce.name, "#82f2ff");
-    cLabel.scale.set(0.50, 0.125, 1);
-    cometLabelsGroup.add(cLabel);
+    const cLabelEl = createObservatoryLabel(ce.name, { color: "#82f2ff", kind: "comet" });
 
-    cometNodes.push({ ce, pivot, ionTail, dustTail, ionMat, dustMat, cLabel });
+    cometNodes.push({ ce, pivot, ionTail, dustTail, ionMat, dustMat, cLabelEl });
   });
 
   let lastHudUpdate = 0;
   const focusGoalPos = defaultPos.clone();
   const focusLocal = new THREE.Vector3();
+  const projCenter = new THREE.Vector3();
+  const projTop = new THREE.Vector3();
+  const worldPosTmp = new THREE.Vector3();
   const planetPosMap = {};
+
+  function projectLabel(domEl, worldCenter, worldClearanceRadius, gapPx, shouldShow, isFocused = false) {
+    if (!domEl) return;
+    if (!shouldShow) {
+      domEl.classList.remove("visible", "is-focused");
+      return;
+    }
+    projCenter.copy(worldCenter).project(camera);
+    if (projCenter.z < -1 || projCenter.z > 1) {
+      domEl.classList.remove("visible", "is-focused");
+      return;
+    }
+    projTop.copy(worldCenter);
+    projTop.y += worldClearanceRadius;
+    projTop.project(camera);
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const sx = (projCenter.x * 0.5 + 0.5) * vw;
+    const syCenter = (-projCenter.y * 0.5 + 0.5) * vh;
+    const syTop = (-projTop.y * 0.5 + 0.5) * vh;
+    const rPx = Math.max(4, Math.abs(syCenter - syTop));
+    const sy = syCenter - rPx - gapPx;
+
+    if (sx < -80 || sx > vw + 80 || sy < -40 || sy > vh + 60) {
+      domEl.classList.remove("visible", "is-focused");
+      return;
+    }
+    domEl.classList.add("visible");
+    domEl.classList.toggle("is-focused", isFocused);
+    domEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+  }
 
   function applyPositions(nowMs, t) {
     const jd = getJulianDate(nowMs);
-    const T = (jd - 2451545.0) / 36525.0;
+    const dJ2000 = jd - 2451545.0;
+    const T = dJ2000 / 36525.0;
     const Tnext = T + (1 / 36525.0);
 
-    planetNodes.forEach(({ el, pivot, bodyMesh, labelSprite }) => {
+    planetNodes.forEach(({ el, pivot, bodyMesh }) => {
       const posAU = solveHeliocentricAU(el, T);
       const vis = eclipticAUToVisual(posAU);
       pivot.position.set(vis.x, vis.y, vis.z);
       bodyMesh.rotation.y = t * el.spinRate;
-      labelSprite.position.set(vis.x, vis.y + el.radius + 0.14, vis.z);
       planetPosMap[el.name] = { el, posAU, vis };
     });
 
@@ -1701,8 +1899,21 @@ function buildSolarSystem(w) {
       earthCloudsMesh.rotation.y = t * 0.54;
     }
 
+    // Update major planetary moons around their parent planet (tidally locked)
+    moonNodes.forEach(({ mesh, spec }) => {
+      if (!spec) return;
+      const angle = (spec.phaseDeg + (360.0 / spec.periodDays) * dJ2000) * DEG;
+      const inc = spec.incDeg * DEG;
+      mesh.position.set(
+        spec.dist * Math.cos(angle),
+        spec.dist * Math.sin(angle) * Math.sin(inc),
+        -spec.dist * Math.sin(angle) * Math.cos(inc)
+      );
+      mesh.rotation.y = angle;
+    });
+
     // Update comets + dynamic sun-opposed ion/dust tails
-    cometNodes.forEach(({ ce, pivot, ionTail, dustTail, ionMat, dustMat, cLabel }) => {
+    cometNodes.forEach(({ ce, pivot, ionTail, dustTail, ionMat, dustMat }) => {
       const pAU = solveHeliocentricAU(ce, T);
       const pNextAU = solveHeliocentricAU(ce, Tnext);
       const vis = eclipticAUToVisual(pAU);
@@ -1711,7 +1922,6 @@ function buildSolarSystem(w) {
       tmpPos.set(vis.x, vis.y, vis.z);
       tmpNext.set(visNext.x, visNext.y, visNext.z);
       pivot.position.copy(tmpPos);
-      cLabel.position.set(vis.x, vis.y + 0.16, vis.z);
 
       tmpAntiSun.copy(tmpPos).normalize();
       tmpVel.subVectors(tmpNext, tmpPos).normalize();
@@ -1731,10 +1941,8 @@ function buildSolarSystem(w) {
   // Initial real-time placement
   applyPositions(state.simTimeMs, 0);
   orbitLinesGroup.visible = state.showOrbits;
-  labelsGroup.visible = state.showLabels;
   cometsGroup.visible = state.showComets;
   cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
-  cometLabelsGroup.visible = state.showLabels && state.showComets;
   if (solarDateVal) solarDateVal.textContent = formatUtcTimestamp(state.simTimeMs);
   if (focusHud) focusHud.classList.toggle("hidden", !state.focusTarget);
 
@@ -1752,10 +1960,17 @@ function buildSolarSystem(w) {
       sunMesh.rotation.y = t * 0.08;
       beltPoints.rotation.y = t * 0.015;
       orbitLinesGroup.visible = state.showOrbits;
-      labelsGroup.visible = state.showLabels;
       cometsGroup.visible = state.showComets;
       cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
-      cometLabelsGroup.visible = state.showLabels && state.showComets;
+
+      // Smoothly fade moon orbit rings in ONLY when zoomed into that parent planet
+      const orbitFade = 1 - Math.exp(-dt * 5.0);
+      Object.keys(moonOrbitControls).forEach((pName) => {
+        const ctrl = moonOrbitControls[pName];
+        const targetOp = state.focusTarget === pName && state.showOrbits ? 0.34 : 0.0;
+        ctrl.mat.opacity += (targetOp - ctrl.mat.opacity) * orbitFade;
+        ctrl.group.visible = ctrl.mat.opacity > 0.005;
+      });
 
       // Smooth click-to-zoom lerp onto focused planet or back to full Solar System
       let goalScale = defaultScale;
@@ -1784,6 +1999,35 @@ function buildSolarSystem(w) {
       solarGroup.scale.setScalar(solarGroup.scale.x + (goalScale - solarGroup.scale.x) * lerpAlpha);
       solarGroup.position.lerp(focusGoalPos, lerpAlpha);
 
+      // Sync world matrices and project Classic Observatory vector DOM labels (zero lag)
+      solarGroup.updateMatrixWorld(true);
+      const curScale = solarGroup.scale.x;
+
+      sunMesh.getWorldPosition(worldPosTmp);
+      projectLabel(sunLabelEl, worldPosTmp, 0.34 * curScale, state.focusTarget === "Sun" ? 12 : 8, state.showLabels, state.focusTarget === "Sun");
+
+      planetNodes.forEach(({ el, pivot, labelEl }) => {
+        pivot.getWorldPosition(worldPosTmp);
+        const isFocused = state.focusTarget === el.name;
+        const clearance = (el.hasRings === "uranus" ? el.radius * 1.82 : el.radius * 1.15) * curScale;
+        projectLabel(labelEl, worldPosTmp, clearance, isFocused ? 12 : 7, state.showLabels, isFocused);
+      });
+
+      cometNodes.forEach(({ pivot, cLabelEl }) => {
+        pivot.getWorldPosition(worldPosTmp);
+        projectLabel(cLabelEl, worldPosTmp, 0.06 * curScale, 6, state.showLabels && state.showComets, false);
+      });
+
+      moonNodes.forEach(({ parentName, mesh, radius, labelEl }) => {
+        const showMoon = state.showLabels && state.focusTarget === parentName;
+        if (showMoon) {
+          mesh.getWorldPosition(worldPosTmp);
+          projectLabel(labelEl, worldPosTmp, radius * curScale, 5, true, false);
+        } else {
+          labelEl.classList.remove("visible", "is-focused");
+        }
+      });
+
       if (t - lastHudUpdate > 0.15) {
         if (solarDateVal) solarDateVal.textContent = formatUtcTimestamp(state.simTimeMs);
         if (focusHud && state.focusTarget) {
@@ -1794,9 +2038,11 @@ function buildSolarSystem(w) {
           } else if (planetPosMap[state.focusTarget]) {
             const { el, posAU } = planetPosMap[state.focusTarget];
             const lon = ((Math.atan2(posAU.yEcl, posAU.xEcl) * 180 / Math.PI) + 360) % 360;
+            const mCount = moonOrbitControls[el.name] ? moonOrbitControls[el.name].count : 0;
+            const mSuffix = mCount > 0 ? ` · ${mCount} ${mCount === 1 ? "moon" : "moons"}` : "";
             if (focusTitle) focusTitle.textContent = el.name;
             if (focusStats) {
-              focusStats.textContent = `${posAU.rAU.toFixed(3)} AU · lon ${lon.toFixed(1)}° · tilt ${el.tiltDeg.toFixed(1)}°`;
+              focusStats.textContent = `${posAU.rAU.toFixed(3)} AU · lon ${lon.toFixed(1)}° · tilt ${el.tiltDeg.toFixed(1)}°${mSuffix}`;
             }
           }
         }
@@ -1916,6 +2162,7 @@ function loadScene(sceneId) {
   activeSolarPickables = [];
   activeSolarGroup = null;
   if (currentScene) disposeScene(currentScene);
+  clearObservatoryLabels();
 
   let built;
   if (sceneId === "targets") built = buildTargetBox(windowWidth, windowHeight);
