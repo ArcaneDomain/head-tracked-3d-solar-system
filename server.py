@@ -2,13 +2,19 @@ import os
 import sys
 import json
 import time
-import ctypes
-from ctypes import wintypes
+import subprocess
 import threading
 import mimetypes
 from datetime import datetime, timezone
 from urllib.parse import urlparse, parse_qs
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+IS_WINDOWS = sys.platform == "win32"
+IS_MAC = sys.platform == "darwin"
+
+if IS_WINDOWS:
+    import ctypes
+    from ctypes import wintypes
 
 # Guard stdout/stderr under windowless pythonw.exe (where both are None)
 if sys.stdout is None:
@@ -40,11 +46,22 @@ CONFLICT_PROCESSES = {
     "ms-teams.exe",
     "webex.exe",
 }
+CONFLICT_PROCESSES_POSIX = {
+    "obs",
+    "streamlabs desktop",
+    "zoom.us",
+    "microsoft teams",
+    "teams",
+    "webex",
+    "facetime",
+    "photo booth",
+}
 _extra_pause_apps = os.environ.get("HEADTRACK_PAUSE_APPS", "")
 for _app in _extra_pause_apps.split(","):
     _clean = _app.strip().lower()
     if _clean:
         CONFLICT_PROCESSES.add(_clean)
+        CONFLICT_PROCESSES_POSIX.add(_clean)
 
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/javascript", ".mjs")
@@ -52,75 +69,91 @@ mimetypes.add_type("text/html; charset=utf-8", ".html")
 
 
 # ---------------------------------------------------------------------------
-# Fast Win32 Process Enumeration (<1 ms, zero child process spawning)
+# Fast Cross-Platform Process Enumeration (Win32 ctypes on Windows; ps on macOS/Linux)
 # ---------------------------------------------------------------------------
-TH32CS_SNAPPROCESS = 0x00000002
-INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+if IS_WINDOWS:
+    TH32CS_SNAPPROCESS = 0x00000002
+    INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 
+    class PROCESSENTRY32W(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", wintypes.DWORD),
+            ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD),
+            ("pcPriClassBase", wintypes.LONG),
+            ("dwFlags", wintypes.DWORD),
+            ("szExeFile", wintypes.WCHAR * 260),
+        ]
 
-class PROCESSENTRY32W(ctypes.Structure):
-    _fields_ = [
-        ("dwSize", wintypes.DWORD),
-        ("cntUsage", wintypes.DWORD),
-        ("th32ProcessID", wintypes.DWORD),
-        ("th32DefaultHeapID", ctypes.c_size_t),
-        ("th32ModuleID", wintypes.DWORD),
-        ("cntThreads", wintypes.DWORD),
-        ("th32ParentProcessID", wintypes.DWORD),
-        ("pcPriClassBase", wintypes.LONG),
-        ("dwFlags", wintypes.DWORD),
-        ("szExeFile", wintypes.WCHAR * 260),
-    ]
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    _kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    _kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    _kernel32.Process32FirstW.restype = wintypes.BOOL
+    _kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+    _kernel32.Process32NextW.restype = wintypes.BOOL
+    _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _kernel32.CloseHandle.restype = wintypes.BOOL
 
-
-_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-_kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
-_kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
-_kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
-_kernel32.Process32FirstW.restype = wintypes.BOOL
-_kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
-_kernel32.Process32NextW.restype = wintypes.BOOL
-_kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-_kernel32.CloseHandle.restype = wintypes.BOOL
-
-
-def is_fullscreen_game_running() -> str:
-    """Detect ANY fullscreen 3D game or presentation mode (game-agnostic)."""
-    try:
-        state = ctypes.c_int(0)
-        hr = ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
-        if hr == 0:
-            if state.value == 3:  # QUNS_RUNNING_D3D_FULL_SCREEN
-                return "fullscreen_game"
-            if state.value == 4:  # QUNS_PRESENTATION_MODE
-                return "presentation_mode"
-    except Exception:
-        pass
-    return ""
-
-
-def get_running_conflict() -> str:
-    fs_reason = is_fullscreen_game_running()
-    if fs_reason:
-        return fs_reason
-    snap = _kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
-    if not snap or snap == INVALID_HANDLE_VALUE:
+    def is_fullscreen_game_running() -> str:
+        """Detect ANY fullscreen 3D game or presentation mode (game-agnostic)."""
+        try:
+            state = ctypes.c_int(0)
+            hr = ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+            if hr == 0:
+                if state.value == 3:  # QUNS_RUNNING_D3D_FULL_SCREEN
+                    return "fullscreen_game"
+                if state.value == 4:  # QUNS_PRESENTATION_MODE
+                    return "presentation_mode"
+        except Exception:
+            pass
         return ""
-    try:
-        entry = PROCESSENTRY32W()
-        entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
-        if _kernel32.Process32FirstW(snap, ctypes.byref(entry)):
-            while True:
-                exe = entry.szExeFile.lower()
-                if exe in CONFLICT_PROCESSES:
-                    return exe
-                if not _kernel32.Process32NextW(snap, ctypes.byref(entry)):
-                    break
-    except Exception:
-        pass
-    finally:
-        _kernel32.CloseHandle(snap)
-    return ""
+
+    def get_running_conflict() -> str:
+        fs_reason = is_fullscreen_game_running()
+        if fs_reason:
+            return fs_reason
+        snap = _kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if not snap or snap == INVALID_HANDLE_VALUE:
+            return ""
+        try:
+            entry = PROCESSENTRY32W()
+            entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+            if _kernel32.Process32FirstW(snap, ctypes.byref(entry)):
+                while True:
+                    exe = entry.szExeFile.lower()
+                    if exe in CONFLICT_PROCESSES:
+                        return exe
+                    if not _kernel32.Process32NextW(snap, ctypes.byref(entry)):
+                        break
+        except Exception:
+            pass
+        finally:
+            _kernel32.CloseHandle(snap)
+        return ""
+else:
+    def is_fullscreen_game_running() -> str:
+        return ""
+
+    def get_running_conflict() -> str:
+        try:
+            out = subprocess.check_output(
+                ["ps", "-A", "-o", "comm="],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=2,
+            )
+            for line in out.splitlines():
+                base = os.path.basename(line.strip()).lower()
+                if base in CONFLICT_PROCESSES_POSIX or base in CONFLICT_PROCESSES:
+                    return base
+        except Exception:
+            pass
+        return ""
 
 
 def append_debug(payload_text: str):
@@ -195,7 +228,12 @@ class HeadTracker:
         detector = None
         cap = None
         input_w, input_h = 320, 180
-        backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF]
+        if IS_WINDOWS:
+            backends = [("DSHOW", cv2.CAP_DSHOW), ("MSMF", cv2.CAP_MSMF)]
+        elif IS_MAC:
+            backends = [("AVFOUNDATION", getattr(cv2, "CAP_AVFOUNDATION", cv2.CAP_ANY)), ("ANY", cv2.CAP_ANY)]
+        else:
+            backends = [("V4L2", getattr(cv2, "CAP_V4L2", cv2.CAP_ANY)), ("ANY", cv2.CAP_ANY)]
         backend_idx = 0
         smooth_x, smooth_y, smooth_s = None, None, None
         frame_times = []
@@ -244,8 +282,7 @@ class HeadTracker:
                 continue
 
             if cap is None:
-                backend = backends[backend_idx % len(backends)]
-                backend_name = "DSHOW" if backend == cv2.CAP_DSHOW else "MSMF"
+                backend_name, backend = backends[backend_idx % len(backends)]
                 try:
                     cap = cv2.VideoCapture(self.cam_index, backend)
                     if not cap.isOpened():

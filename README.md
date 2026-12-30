@@ -48,10 +48,15 @@ Download **`HeadTracked_3D_Solar_System_Web.zip`** from the [**Latest Release**]
 >
 > **Stability tip:** Set Windows **Settings → Personalization → Background** to **Picture** or **Solid color** (not **Slideshow**). Every time Windows Slideshow advances, `explorer.exe` destroys and recreates `WorkerW`, which forces Lively Wallpaper to reset and reload.
 
-### 3. Optional Desktop Webcam Bridge (for Lively Wallpaper)
-Because Lively's sandboxed WebView2 doesn't display a camera permission prompt, this repo ships a lightweight localhost-only (`127.0.0.1:8787`) Python bridge using **OpenCV + YuNet** eye-landmark detection:
+### 3. macOS (Browser & Plash Live Wallpaper)
+- **Browser (recommended):** Open the hosted HTTPS page (or unpack `HeadTracked_3D_Solar_System_Web.zip` and run `python3 -m http.server 8787`) in Chrome, Brave, Edge, Arc, or Safari. Live **FaceTime camera head-tracking**, both voiced Guided Tours, and all 3D features run natively on Apple Silicon and Intel Macs.
+- **Live Desktop Wallpaper on macOS:** Install free open-source **[Plash](https://sindresorhus.com/plash)**, run `bash launch_mac_linux.sh` in this folder to start the local server + **AVFoundation** webcam bridge, and add `http://127.0.0.1:8787/?wallpaper=1` in Plash *(or point Plash directly at your hosted HTTPS URL for mouse parallax without running Python)*.
+
+### 4. Optional Cross-Platform Desktop Webcam Bridge (Windows / macOS / Linux)
+Because desktop wallpaper hosts (like Lively's WebView2 or Plash) don't display a camera permission prompt, this repo ships a lightweight localhost-only (`127.0.0.1:8787`) Python bridge using **OpenCV + YuNet** eye-landmark detection (`DSHOW`/`MSMF` on Windows, `AVFoundation` on macOS, `V4L2` on Linux):
 
 ```powershell
+# Windows
 git clone https://github.com/ArcaneDomain/head-tracked-3d-solar-system.git
 cd head-tracked-3d-solar-system
 python -m venv .venv
@@ -59,8 +64,15 @@ python -m venv .venv
 .\Launch_HeadTrack_3D.bat
 ```
 
-- **Auto-releases your webcam automatically** (100% game-agnostic!) whenever **any fullscreen Direct3D game** or presentation mode starts (via Windows `SHQueryUserNotificationState`), whenever common streaming/video-call apps (`OBS`, `Streamlabs`, `XSplit`, `Zoom`, `Teams`, `Webex`) are running, when Lively stays paused (>12s), or when you uncheck **Desktop Webcam Head-Tracking** in Lively Customize. Add any extra app `.exe` names via the `HEADTRACK_PAUSE_APPS` environment variable (comma-separated).
-- Includes a **self-healing capture watchdog** (alternates `DSHOW` / `MSMF` if a USB camera stalls).
+```bash
+# macOS / Linux
+git clone https://github.com/ArcaneDomain/head-tracked-3d-solar-system.git
+cd head-tracked-3d-solar-system
+bash launch_mac_linux.sh
+```
+
+- **Auto-releases your webcam automatically** (100% game-agnostic!) whenever **any fullscreen Direct3D game** or presentation mode starts on Windows (via `SHQueryUserNotificationState`), whenever common streaming/video-call apps (`OBS`, `Streamlabs`, `XSplit`, `Zoom`, `Teams`, `Webex`, `FaceTime`) are running, when no client polls for >12s, or when you uncheck **Desktop Webcam Head-Tracking**. Add extra process names via `HEADTRACK_PAUSE_APPS` (comma-separated).
+- Includes a **self-healing capture watchdog** across platform backends (`DSHOW`/`MSMF`, `AVFOUNDATION`, `V4L2`).
 
 ---
 
