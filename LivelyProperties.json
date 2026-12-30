@@ -54,10 +54,24 @@
     "value": true,
     "text": "Show Comets & Tails"
   },
+  "showSpacecraft": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Show Spacecraft & Probes"
+  },
   "showHud": {
     "type": "checkbox",
     "value": false,
     "text": "Show On-Screen HUD"
+  },
+  "tourMode": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Guided Tour Mode",
+    "items": [
+      "Solar System (27 stops)",
+      "Humanity in Space (16 stops)"
+    ]
   },
   "guidedTour": {
     "type": "checkbox",

@@ -22,4 +22,4 @@ Libraries:
 
 Guided Tour Audio (audio/tour/):
 - Soundtrack: "Cosmic Emptiness" by Arcane Domain (seamless loop mastered with FFmpeg)
-- Narration: 27-stop observatory voiceover generated via ElevenLabs (voice: George)
+- Narration: 43 observatory voiceovers (27 Solar System + 16 Spacecraft) generated via ElevenLabs (voice: George)

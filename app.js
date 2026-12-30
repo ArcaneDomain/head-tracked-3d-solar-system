@@ -104,6 +104,8 @@ const solarSpeedSelect = document.getElementById("solarSpeedSelect");
 const orbitsCheck = document.getElementById("orbitsCheck");
 const labelsCheck = document.getElementById("labelsCheck");
 const cometsCheck = document.getElementById("cometsCheck");
+const spacecraftCheck = document.getElementById("spacecraftCheck");
+const tourModeSelect = document.getElementById("tourModeSelect");
 const bridgeCheck = document.getElementById("bridgeCheck");
 const strengthSlider = document.getElementById("strengthSlider");
 const strengthVal = document.getElementById("strengthVal");
@@ -238,7 +240,7 @@ canvas.addEventListener("webglcontextrestored", () => {
   reportDebug("webglcontextrestored");
 });
 
-const camera = new THREE.PerspectiveCamera(45, initW / initH, 0.08, 120);
+const camera = new THREE.PerspectiveCamera(45, initW / initH, 0.08, 420);
 camera.rotation.set(0, 0, 0);
 
 const SCREEN_HEIGHT = 2.0;
@@ -255,9 +257,11 @@ const state = {
   showOrbits: true,
   showLabels: true,
   showComets: true,
+  showSpacecraft: true,
   useWebcamBridge: true,
   focusTarget: "",
   infoCollapsed: false,
+  tourMode: "solar",
   tourActive: false,
   tourPaused: false,
   tourIncludeMoons: true,
@@ -1304,6 +1308,10 @@ const FOCUS_TARGETS = [
   "Enceladus", "Rhea", "Titan", "Hyperion", "Iapetus",
   "Miranda", "Ariel", "Titania", "Oberon",
   "Triton",
+  "ISS", "Tiangong", "Hubble", "JWST",
+  "Apollo 11", "Perseverance", "Curiosity",
+  "Parker Solar Probe", "OSIRIS-APEX", "Juno", "Europa Clipper",
+  "Huygens", "New Horizons", "Voyager 1", "Voyager 2",
 ];
 
 const MOON_TEXTURE_PATHS = {
@@ -1681,6 +1689,232 @@ const BODY_VITALS = {
     atmosphere: "Ultra-thin N₂ + CH₄ (14 μbar)",
     note: "Largest moon of Neptune — a captured Kuiper Belt world orbiting backward with active nitrogen-ice geysers erupting 8 km high.",
   },
+  // --- Humanity in Space: 15 Iconic Spacecraft & Explorers ---
+  ISS: {
+    isSpacecraft: true,
+    parent: "Earth",
+    type: "Modular Space Station",
+    accent: "#72e8ff",
+    agency: "NASA · Roscosmos · ESA · JAXA · CSA",
+    launched: "20 Nov 1998",
+    status: "Active (crewed continuously since 2000)",
+    mass: "450,000 kg (109 m span)",
+    power: "~240 kW (8 solar array wings)",
+    speedOrAlt: "408 km alt · 27,600 km/h",
+    orbitLocation: "Low Earth Orbit · 51.6° incl · 92.7 min period",
+    instruments: "Microgravity labs, Cupola observatory, Canadarm2, AMS-02",
+    note: "Humanity's largest structure in space — circling Earth 16 times daily and hosting over 280 astronauts from 23 countries.",
+  },
+  Tiangong: {
+    isSpacecraft: true,
+    parent: "Earth",
+    type: "Modular Space Station",
+    accent: "#86dfff",
+    agency: "CMSA (China)",
+    launched: "29 Apr 2021",
+    status: "Active (permanently crewed)",
+    mass: "~100,000 kg (3 T-shaped modules)",
+    power: "~27–36 kW (flexible solar wings)",
+    speedOrAlt: "390 km alt · 27,650 km/h",
+    orbitLocation: "Low Earth Orbit · 41.5° incl · 92.4 min period",
+    instruments: "Tianhe, Wentian & Mengtian science racks, robotic arms",
+    note: "Sleek third-generation orbital laboratory enabling long-duration microgravity biology, physics, and Earth observation.",
+  },
+  Hubble: {
+    isSpacecraft: true,
+    parent: "Earth",
+    type: "Space Telescope (UV / Optical)",
+    accent: "#b8dcff",
+    agency: "NASA · ESA",
+    launched: "24 Apr 1990",
+    status: "Active (>36 years in orbit)",
+    mass: "11,110 kg (2.4 m mirror)",
+    power: "2.1 kW (twin solar arrays)",
+    speedOrAlt: "535 km alt · 27,300 km/h",
+    orbitLocation: "Low Earth Orbit · 28.5° incl · 95.4 min period",
+    instruments: "WFC3, ACS, COS, STIS, Fine Guidance Sensors",
+    note: "Transformed modern astronomy — measuring the universe's expansion rate and capturing Deep Field views of billions of galaxies.",
+  },
+  JWST: {
+    isSpacecraft: true,
+    parent: "Earth",
+    type: "Infrared Space Telescope",
+    accent: "#ffd97d",
+    agency: "NASA · ESA · CSA",
+    launched: "25 Dec 2021",
+    status: "Active (science operations)",
+    mass: "6,161 kg (6.5 m gold mirror)",
+    power: "2.0 kW (solar panel, sun-facing side)",
+    speedOrAlt: "1.5M km behind Earth · L2 halo orbit",
+    orbitLocation: "Sun–Earth L2 Lagrange Point (anti-sunward)",
+    instruments: "NIRCam, NIRSpec, MIRI, FGS/NIRISS",
+    note: "Protected by a five-layer tennis-court sunshield, peering back >13.5 billion years to image the earliest stars and exoplanet atmospheres.",
+  },
+  "Apollo 11": {
+    isSpacecraft: true,
+    parent: "Moon",
+    type: "Lunar Lander Descent Stage",
+    accent: "#f2d28b",
+    agency: "NASA",
+    launched: "16 Jul 1969",
+    status: "Historic monument (Tranquility Base)",
+    mass: "2,134 kg dry descent stage",
+    power: "Silver-zinc batteries (depleted)",
+    speedOrAlt: "0.67° N, 23.47° E (surface)",
+    orbitLocation: "Sea of Tranquility, Earth's Moon",
+    instruments: "Lunar Ranging Retroreflector (still active!), seismometer",
+    note: "Site of humanity's first steps on another world (20 July 1969). Its laser retroreflector still measures the Earth–Moon distance to millimetres.",
+  },
+  Perseverance: {
+    isSpacecraft: true,
+    parent: "Mars",
+    type: "Surface Rover",
+    accent: "#f0a978",
+    agency: "NASA / JPL",
+    launched: "30 Jul 2020",
+    status: "Active (Jezero Crater delta)",
+    mass: "1,025 kg (car-sized)",
+    power: "MMRTG plutonium battery (~110 W)",
+    speedOrAlt: "18.38° N, 77.58° E (surface)",
+    orbitLocation: "Jezero Crater, Mars (ancient river delta)",
+    instruments: "SuperCam, Mastcam-Z, PIXL, SHERLOC, MOXIE, sample tubes",
+    note: "Sealing rock cores from an ancient lakebed for future return to Earth; carried Ingenuity, the first powered aircraft on another planet.",
+  },
+  Curiosity: {
+    isSpacecraft: true,
+    parent: "Mars",
+    type: "Surface Rover",
+    accent: "#e5996e",
+    agency: "NASA / JPL",
+    launched: "26 Nov 2011",
+    status: "Active (>14 years on Mars)",
+    mass: "899 kg (6-wheel nuclear lab)",
+    power: "MMRTG plutonium battery (~110 W)",
+    speedOrAlt: "4.59° S, 137.44° E (surface)",
+    orbitLocation: "Gale Crater / Mount Sharp, Mars",
+    instruments: "ChemCam, Mastcam, SAM chemistry lab, CheMin, RAD",
+    note: "Confirmed Mars once held habitable freshwater lakes and organic molecules; still climbing Mount Sharp reading ancient stone layers.",
+  },
+  "Parker Solar Probe": {
+    isSpacecraft: true,
+    parent: "",
+    type: "Heliocentric Solar Probe",
+    accent: "#ffae5c",
+    agency: "NASA / APL",
+    launched: "12 Aug 2018",
+    status: "Active (perihelion passes)",
+    mass: "685 kg (with 11.4 cm carbon shield)",
+    power: "Retractable water-cooled solar arrays",
+    speedOrAlt: "Up to 692,000 km/h (fastest craft ever)",
+    orbitLocation: "Inner heliocentric orbit (~6.1M km perihelion)",
+    instruments: "FIELDS, WISPR corona imager, SWEAP, IS☉IS",
+    note: "Literally touches the Sun's outer corona — the fastest human-made object in history, surviving 1,400 °C behind its white ceramic-carbon shield.",
+  },
+  "OSIRIS-APEX": {
+    isSpacecraft: true,
+    parent: "",
+    type: "Asteroid Rendezvous Probe",
+    accent: "#9be2ff",
+    agency: "NASA / Univ. of Arizona",
+    launched: "8 Sep 2016",
+    status: "Active (en route to Apophis)",
+    mass: "2,110 kg at launch",
+    power: "Twin solar arrays (~1.2–3.0 kW)",
+    speedOrAlt: "Inner-system elliptical cruise",
+    orbitLocation: "Heliocentric transfer to asteroid 99942 Apophis",
+    instruments: "OCAMS, OTES, OVIRS, OLA laser altimeter",
+    note: "Previously OSIRIS-REx (returned Bennu dust to Earth in 2023); renamed to study asteroid Apophis during its historic 2029 Earth flyby.",
+  },
+  Juno: {
+    isSpacecraft: true,
+    parent: "Jupiter",
+    type: "Polar Planetary Orbiter",
+    accent: "#ecc49a",
+    agency: "NASA / JPL",
+    launched: "5 Aug 2011",
+    status: "Active (extended mission)",
+    mass: "3,625 kg (20 m pinwheel span)",
+    power: "~435 W (3 huge 9 m solar blades at 5.2 AU)",
+    speedOrAlt: "4,200 km cloud-top skims · polar orbit",
+    orbitLocation: "Jupiter Polar Orbit (90° incl · 33 d perijove)",
+    instruments: "JunoCam, MWR microwave radiometer, JIRAM, gravity/mag",
+    note: "First solar-powered spacecraft at Jupiter — mapping intense polar cyclones, lightning, auroras, and a fuzzy, dilute planetary core.",
+  },
+  "Europa Clipper": {
+    isSpacecraft: true,
+    parent: "",
+    type: "Ocean-World Reconnaissance Probe",
+    accent: "#bfe9ff",
+    agency: "NASA / JPL",
+    launched: "14 Oct 2024",
+    status: "Active (deep-space cruise to Jupiter)",
+    mass: "6,065 kg (30.5 m wingspan)",
+    power: "~700 W at Jupiter (largest NASA solar wings)",
+    speedOrAlt: "Cruise trajectory (arrives Apr 2030)",
+    orbitLocation: "Heliocentric transfer orbit (Mars–Earth gravity assists)",
+    instruments: "REASON ice radar, EIS cameras, MISE, Europa-UVS, SUDA",
+    note: "Will perform nearly 50 close flybys of Jupiter's icy moon Europa to measure its ice shell and search its subsurface ocean for habitability.",
+  },
+  Huygens: {
+    isSpacecraft: true,
+    parent: "Titan",
+    type: "Atmospheric Descent Lander",
+    accent: "#e8b96a",
+    agency: "ESA · NASA (Cassini carrier)",
+    launched: "15 Oct 1997 (landed 14 Jan 2005)",
+    status: "Historic lander (Adiri region)",
+    mass: "318 kg (1.3 m heat-shielded saucer)",
+    power: "Li-SO₂ batteries (lasted 72 min post-landing)",
+    speedOrAlt: "10.2° S, 167.6° E (surface)",
+    orbitLocation: "Adiri / Xanadu plain, Titan (Saturn)",
+    instruments: "DISR cameras, GCMS, ACP, HASI weather & acoustics",
+    note: "Farthest landing in human history (1.2 billion km from Earth) — photographed pebble-strewn methane riverbeds beneath Titan's amber sky.",
+  },
+  "New Horizons": {
+    isSpacecraft: true,
+    parent: "",
+    type: "Kuiper Belt Flyby Probe",
+    accent: "#a8d8ff",
+    agency: "NASA / APL",
+    launched: "19 Jan 2006",
+    status: "Active (Kuiper Belt cruise)",
+    mass: "478 kg (grand-piano chassis)",
+    power: "~180 W (RTG plutonium generator)",
+    speedOrAlt: "~13.5 km/s outward (~66 AU)",
+    orbitLocation: "Deep Kuiper Belt (past Pluto & Arrokoth)",
+    instruments: "LORRI, Ralph, Alice, SWAP, PEPSSI, SDC dust counter",
+    note: "Revealed Pluto's nitrogen-ice heart (Sputnik Planitia) in 2015 and the snowman-shaped relic Arrokoth in 2019; still exploring deep space.",
+  },
+  "Voyager 1": {
+    isSpacecraft: true,
+    parent: "",
+    type: "Interstellar Space Probe",
+    accent: "#70f0ff",
+    agency: "NASA / JPL",
+    launched: "5 Sep 1977",
+    status: "Active (interstellar space since 2012)",
+    mass: "722 kg (3.7 m dish + Golden Record)",
+    power: "~225 W remaining (3 RTGs)",
+    speedOrAlt: "~17.0 km/s · ~172 AU from Sun",
+    orbitLocation: "Interstellar space (+35° north of ecliptic)",
+    instruments: "Magnetometer, plasma wave, cosmic-ray, Golden Record",
+    note: "Farthest human-made object from Earth — over 25.7 billion km away (~23.8 light-hours one-way radio delay) and still transmitting data.",
+  },
+  "Voyager 2": {
+    isSpacecraft: true,
+    parent: "",
+    type: "Interstellar Space Probe",
+    accent: "#60d8ff",
+    agency: "NASA / JPL",
+    launched: "20 Aug 1977",
+    status: "Active (interstellar space since 2018)",
+    mass: "722 kg (3.7 m dish + Golden Record)",
+    power: "~225 W remaining (3 RTGs)",
+    speedOrAlt: "~15.3 km/s · ~144 AU from Sun",
+    orbitLocation: "Interstellar space (−48° south of ecliptic)",
+    instruments: "Magnetometer, plasma, cosmic-ray, Golden Record",
+    note: "Only spacecraft ever to visit all four giant planets — Jupiter, Saturn, Uranus, and Neptune — now diving south through interstellar space.",
+  },
 };
 
 const PLANET_MOONS_LIST = {
@@ -1691,6 +1925,290 @@ const PLANET_MOONS_LIST = {
   Uranus: ["Miranda", "Ariel", "Titania", "Oberon"],
   Neptune: ["Triton"],
 };
+
+const HOST_SPACECRAFT_LIST = {
+  Earth: ["ISS", "Tiangong", "Hubble", "JWST"],
+  Moon: ["Apollo 11"],
+  Mars: ["Perseverance", "Curiosity"],
+  Jupiter: ["Juno"],
+  Titan: ["Huygens"],
+};
+
+const SPACECRAFT_SPECS = [
+  // Earth-orbiting stations & telescopes
+  { name: "ISS", kind: "iss", mode: "orbit", parent: "Earth", dist: 0.101, incDeg: 51.6, phaseDeg: 25, periodDays: 0.0644, orbitColor: 0x72e8ff, scale: 0.011, focusScale: 24, labelColor: "#72e8ff" },
+  { name: "Tiangong", kind: "tiangong", mode: "orbit", parent: "Earth", dist: 0.098, incDeg: 41.5, phaseDeg: 195, periodDays: 0.0642, orbitColor: 0x86dfff, scale: 0.010, focusScale: 25, labelColor: "#86dfff" },
+  { name: "Hubble", kind: "hubble", mode: "orbit", parent: "Earth", dist: 0.107, incDeg: 28.5, phaseDeg: 112, periodDays: 0.0663, orbitColor: 0xb8dcff, scale: 0.010, focusScale: 26, labelColor: "#b8dcff" },
+  // Sun–Earth L2 (dynamically anti-sunward behind Earth)
+  { name: "JWST", kind: "jwst", mode: "l2", parent: "Earth", l2Dist: 0.215, scale: 0.014, focusScale: 20, labelColor: "#ffd97d" },
+  // Surface landers & rovers (pinned to real lat/lon on rotating host bodies)
+  { name: "Apollo 11", kind: "lander", mode: "surface", parent: "Moon", latDeg: 0.67, lonDeg: 23.47, hostRadius: 0.024, scale: 0.0046, focusScale: 48, labelColor: "#f2d28b" },
+  { name: "Perseverance", kind: "rover", mode: "surface", parent: "Mars", latDeg: 18.38, lonDeg: 77.58, hostRadius: 0.06, scale: 0.0075, focusScale: 32, labelColor: "#f0a978" },
+  { name: "Curiosity", kind: "rover", mode: "surface", parent: "Mars", latDeg: -4.59, lonDeg: 137.44, hostRadius: 0.06, scale: 0.0072, focusScale: 32, labelColor: "#e5996e" },
+  { name: "Huygens", kind: "huygens", mode: "surface", parent: "Titan", latDeg: -10.2, lonDeg: 167.6, hostRadius: 0.023, scale: 0.0048, focusScale: 46, labelColor: "#e8b96a" },
+  // Jupiter polar orbiter
+  { name: "Juno", kind: "juno", mode: "orbit", parent: "Jupiter", dist: 0.205, incDeg: 90.0, phaseDeg: 40, periodDays: 33.0, orbitColor: 0xecc49a, scale: 0.019, focusScale: 14, labelColor: "#ecc49a" },
+  // Heliocentric inner & transfer probes
+  {
+    name: "Parker Solar Probe", kind: "parker", mode: "heliocentric",
+    orbitColor: 0xffae5c, scale: 0.028, focusScale: 10.5, labelColor: "#ffae5c",
+    a: 0.39, da: 0, e: 0.87, de: 0, I: 3.4, dI: 0, Omega: 112.0, dOmega: 0, wbar: 184.0, dwbar: 0,
+    L: 240.0, dL: (36525.0 / (Math.pow(0.39, 1.5) * 365.25)) * 360,
+  },
+  {
+    name: "OSIRIS-APEX", kind: "osiris", mode: "heliocentric",
+    orbitColor: 0x9be2ff, scale: 0.028, focusScale: 10.5, labelColor: "#9be2ff",
+    a: 1.06, da: 0, e: 0.16, de: 0, I: 5.8, dI: 0, Omega: 38.0, dOmega: 0, wbar: 155.0, dwbar: 0,
+    L: 215.0, dL: (36525.0 / (Math.pow(1.06, 1.5) * 365.25)) * 360,
+  },
+  {
+    name: "Europa Clipper", kind: "clipper", mode: "heliocentric",
+    orbitColor: 0xbfe9ff, scale: 0.036, focusScale: 8.5, labelColor: "#bfe9ff",
+    a: 3.10, da: 0, e: 0.67, de: 0, I: 1.9, dI: 0, Omega: 22.0, dOmega: 0, wbar: 46.0, dwbar: 0,
+    L: 162.0, dL: (36525.0 / (Math.pow(3.10, 1.5) * 365.25)) * 360,
+  },
+  // Deep Kuiper Belt & Interstellar probes (real 2026–2027 directions & AU distances)
+  { name: "New Horizons", kind: "newhorizons", mode: "interstellar", rAU2026: 66.0, speedAUPerYr: 2.85, eclLonDeg: 300.5, eclLatDeg: 2.1, orbitColor: 0xa8d8ff, scale: 0.038, focusScale: 7.5, labelColor: "#a8d8ff" },
+  { name: "Voyager 1", kind: "voyager", mode: "interstellar", rAU2026: 172.0, speedAUPerYr: 3.58, eclLonDeg: 256.8, eclLatDeg: 35.1, orbitColor: 0x70f0ff, scale: 0.046, focusScale: 6.8, labelColor: "#70f0ff" },
+  { name: "Voyager 2", kind: "voyager", mode: "interstellar", rAU2026: 144.0, speedAUPerYr: 3.22, eclLonDeg: 314.2, eclLatDeg: -48.0, orbitColor: 0x60d8ff, scale: 0.046, focusScale: 6.8, labelColor: "#60d8ff" },
+];
+
+function createSpacecraftModel(kind) {
+  const g = new THREE.Group();
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b64c, metalness: 0.85, roughness: 0.25, emissive: 0x5c3d08, emissiveIntensity: 0.25 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xd8e0ea, metalness: 0.78, roughness: 0.28, emissive: 0x2a3444, emissiveIntensity: 0.22 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fc, metalness: 0.18, roughness: 0.42, emissive: 0x3b4658, emissiveIntensity: 0.22 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x262c38, metalness: 0.45, roughness: 0.55 });
+  const solarBlueMat = new THREE.MeshStandardMaterial({ color: 0x2458a8, metalness: 0.6, roughness: 0.22, emissive: 0x0c2860, emissiveIntensity: 0.35, side: THREE.DoubleSide });
+  const solarGoldMat = new THREE.MeshStandardMaterial({ color: 0xb87a2e, metalness: 0.65, roughness: 0.28, emissive: 0x422408, emissiveIntensity: 0.25, side: THREE.DoubleSide });
+  const shieldMat = new THREE.MeshStandardMaterial({ color: 0xc2b8d8, metalness: 0.72, roughness: 0.28, emissive: 0x282238, emissiveIntensity: 0.22, side: THREE.DoubleSide });
+  const beaconMat = new THREE.MeshBasicMaterial({ color: 0x6ef0ff });
+
+  if (kind === "iss") {
+    const truss = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.08), silverMat);
+    const habMain = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.15, 14), whiteMat);
+    habMain.rotation.x = Math.PI * 0.5;
+    const habCross = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.72, 12), silverMat);
+    habCross.rotation.z = Math.PI * 0.5;
+    g.add(truss, habMain, habCross);
+    [-0.92, -0.66, 0.66, 0.92].forEach((x) => {
+      const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.015, 0.68), solarGoldMat);
+      p1.position.set(x, 0, 0.44);
+      const p2 = p1.clone();
+      p2.position.set(x, 0, -0.44);
+      g.add(p1, p2);
+    });
+    const rad1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.012, 0.42), whiteMat);
+    rad1.position.set(-0.34, 0.05, -0.28);
+    const rad2 = rad1.clone();
+    rad2.position.set(0.34, 0.05, -0.28);
+    g.add(rad1, rad2);
+  } else if (kind === "tiangong") {
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.35, 14), whiteMat);
+    core.rotation.x = Math.PI * 0.5;
+    const labs = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 1.25, 14), silverMat);
+    labs.rotation.z = Math.PI * 0.5;
+    labs.position.z = -0.32;
+    g.add(core, labs);
+    [-0.86, 0.86].forEach((x) => {
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.015, 0.22), solarBlueMat);
+      w1.position.set(x, 0, -0.32);
+      g.add(w1);
+    });
+    [-0.36, 0.36].forEach((x) => {
+      const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.015, 0.16), solarBlueMat);
+      w2.position.set(x, 0, 0.42);
+      g.add(w2);
+    });
+  } else if (kind === "hubble") {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 1.28, 18), silverMat);
+    tube.rotation.x = Math.PI * 0.5;
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 0.36), silverMat);
+    door.position.set(0, 0.24, 0.68);
+    door.rotation.x = -0.7;
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.30), solarBlueMat);
+    wingL.position.set(-0.74, 0, 0.04);
+    const wingR = wingL.clone();
+    wingR.position.x = 0.74;
+    g.add(tube, door, wingL, wingR);
+  } else if (kind === "jwst") {
+    // 5-layer diamond sunshield stacked along Y
+    const kiteShape = new THREE.Shape();
+    kiteShape.moveTo(0, 1.15);
+    kiteShape.lineTo(0.76, 0.08);
+    kiteShape.lineTo(0, -1.15);
+    kiteShape.lineTo(-0.76, 0.08);
+    kiteShape.closePath();
+    const kiteGeo = new THREE.ShapeGeometry(kiteShape);
+    for (let i = 0; i < 5; i++) {
+      const layer = new THREE.Mesh(kiteGeo, i === 0 ? whiteMat : shieldMat);
+      layer.rotation.x = Math.PI * 0.5;
+      layer.position.y = -0.22 + i * 0.045;
+      layer.scale.setScalar(1 - i * 0.025);
+      g.add(layer);
+    }
+    // Golden hexagonal honeycomb mirror (7 clusters)
+    const hexGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.04, 6);
+    hexGeo.rotateX(Math.PI * 0.5);
+    const coords = [[0, 0], [0.26, 0], [-0.26, 0], [0.13, 0.225], [-0.13, 0.225], [0.13, -0.225], [-0.13, -0.225]];
+    coords.forEach(([hx, hy]) => {
+      const seg = new THREE.Mesh(hexGeo, goldMat);
+      seg.position.set(hx, 0.42 + hy, -0.05);
+      g.add(seg);
+    });
+    const secMirror = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12), darkMat);
+    secMirror.rotation.x = Math.PI * 0.5;
+    secMirror.position.set(0, 0.42, 0.55);
+    const boomTop = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.68, 6), darkMat);
+    boomTop.position.set(0, 0.62, 0.25);
+    boomTop.rotation.x = 1.25;
+    g.add(secMirror, boomTop);
+  } else if (kind === "lander") {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.50, 0.42, 8), goldMat);
+    body.position.y = 0.42;
+    g.add(body);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.62, 6), silverMat);
+      leg.position.set(Math.cos(a) * 0.56, 0.24, Math.sin(a) * 0.56);
+      leg.rotation.z = -Math.cos(a) * 0.65;
+      leg.rotation.x = Math.sin(a) * 0.65;
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 10), goldMat);
+      pad.position.set(Math.cos(a) * 0.78, 0.02, Math.sin(a) * 0.78);
+      g.add(leg, pad);
+    }
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), beaconMat);
+    beacon.position.y = 0.86;
+    g.add(beacon);
+  } else if (kind === "rover") {
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.30, 0.92), whiteMat);
+    chassis.position.y = 0.34;
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.38, 8), darkMat);
+    rtg.position.set(0, 0.42, -0.58);
+    rtg.rotation.x = -0.55;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.56, 8), silverMat);
+    mast.position.set(0.16, 0.70, 0.28);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.16), whiteMat);
+    head.position.set(0.16, 0.98, 0.30);
+    g.add(chassis, rtg, mast, head);
+    [-0.42, 0.42].forEach((wx) => {
+      [-0.42, 0.0, 0.42].forEach((wz) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 12), darkMat);
+        wheel.rotation.z = Math.PI * 0.5;
+        wheel.position.set(wx, 0.14, wz);
+        g.add(wheel);
+      });
+    });
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), beaconMat);
+    beacon.position.set(0.16, 1.18, 0.30);
+    g.add(beacon);
+  } else if (kind === "parker") {
+    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.58, 0.10, 6), whiteMat);
+    shield.rotation.x = Math.PI * 0.5;
+    shield.position.z = 0.38;
+    const backing = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.08, 6), darkMat);
+    backing.rotation.x = Math.PI * 0.5;
+    backing.position.z = 0.30;
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.62, 6), goldMat);
+    bus.rotation.x = Math.PI * 0.5;
+    bus.position.z = -0.05;
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.92, 6), silverMat);
+    boom.rotation.x = Math.PI * 0.5;
+    boom.position.z = -0.78;
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.18), solarBlueMat);
+    p1.position.set(-0.36, 0, -0.04);
+    const p2 = p1.clone();
+    p2.position.x = 0.36;
+    g.add(shield, backing, bus, boom, p1, p2);
+  } else if (kind === "osiris") {
+    const bus = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.50, 0.50), goldMat);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), whiteMat);
+    dish.rotation.x = Math.PI * 0.5;
+    dish.position.z = 0.14;
+    const wL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.40), solarBlueMat);
+    wL.position.x = -0.74;
+    const wR = wL.clone();
+    wR.position.x = 0.74;
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6), silverMat);
+    arm.position.set(0, -0.52, -0.05);
+    g.add(bus, dish, wL, wR, arm);
+  } else if (kind === "juno") {
+    const vault = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 6), goldMat);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.4), whiteMat);
+    dish.position.y = 0.04;
+    g.add(vault, dish);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 1.38), solarBlueMat);
+      blade.position.set(Math.sin(a) * 0.96, 0, Math.cos(a) * 0.96);
+      blade.rotation.y = a;
+      g.add(blade);
+    }
+  } else if (kind === "clipper") {
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.72, 10), goldMat);
+    bus.rotation.x = Math.PI * 0.5;
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), whiteMat);
+    dish.rotation.x = -Math.PI * 0.5;
+    dish.position.z = 0.22;
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.02, 0.38), solarBlueMat);
+    wingL.position.x = -0.96;
+    const wingR = wingL.clone();
+    wingR.position.x = 0.96;
+    g.add(bus, dish, wingL, wingR);
+  } else if (kind === "huygens") {
+    const saucer = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.34, 18), goldMat);
+    saucer.position.y = 0.20;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 22), silverMat);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.position.y = 0.05;
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.38, 6), whiteMat);
+    ant.position.y = 0.52;
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), beaconMat);
+    beacon.position.y = 0.74;
+    g.add(saucer, rim, ant, beacon);
+  } else if (kind === "newhorizons") {
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.34, 3), goldMat);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), whiteMat);
+    dish.position.set(0, 0.02, 0.05);
+    dish.rotation.x = Math.PI * 0.5;
+    const rtg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.65, 10), darkMat);
+    rtg.rotation.z = Math.PI * 0.5;
+    rtg.position.set(0.58, -0.04, 0);
+    g.add(bus, dish, rtg);
+  } else {
+    // Voyager 1 & 2: iconic 3.7m parabolic dish + decagonal bus + 3 long booms
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), whiteMat);
+    dish.rotation.x = Math.PI * 0.5;
+    dish.position.z = -0.04;
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 10), darkMat);
+    bus.rotation.x = Math.PI * 0.5;
+    bus.position.z = -0.18;
+    const record = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 14), goldMat);
+    record.rotation.z = Math.PI * 0.5;
+    record.position.set(0.24, 0, -0.18);
+    const magBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.85, 6), silverMat);
+    magBoom.rotation.z = Math.PI * 0.5;
+    magBoom.position.set(-1.05, 0, -0.18);
+    const rtgBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.72, 8), darkMat);
+    rtgBoom.rotation.z = -Math.PI * 0.45;
+    rtgBoom.position.set(0.48, -0.18, -0.18);
+    const sciBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6), goldMat);
+    sciBoom.rotation.z = -Math.PI * 0.15;
+    sciBoom.position.set(0.26, 0.48, -0.18);
+    g.add(dish, bus, record, magBoom, rtgBoom, sciBoom);
+  }
+  return g;
+}
+
+function latLonToSphereNormal(latDeg, lonDeg) {
+  const phi = (lonDeg + 180) * DEG;
+  const theta = (90 - latDeg) * DEG;
+  return new THREE.Vector3(
+    -Math.cos(phi) * Math.sin(theta),
+    Math.cos(theta),
+    Math.sin(phi) * Math.sin(theta)
+  );
+}
 
 function getMoonParent(name) {
   return (name && BODY_VITALS[name] && BODY_VITALS[name].parent) || "";
@@ -1757,6 +2275,7 @@ function createCometTailTexture(hexColor) {
 
 let activeSolarPickables = [];
 let activeMoonPickables = [];
+let activeCraftPickables = [];
 let activeSolarGroup = null;
 
 function syncInfoReopenChip() {
@@ -1782,16 +2301,27 @@ function updateInfoPane() {
   if (infoNote) infoNote.textContent = data.note;
 
   if (infoGrid) {
-    const cells = [
-      ["Diameter", data.diameter, false],
-      ["Gravity", data.gravity, false],
-      ["Mass", data.mass, false],
-      ["Temperature", data.temp, false],
-      ["Orbital Period", data.orbitPeriod, false],
-      ["Rotation", data.rotation, false],
-      ["Mean Distance", data.distanceLabel, true],
-      ["Atmosphere", data.atmosphere, true],
-    ];
+    const cells = data.isSpacecraft
+      ? [
+          ["Agency", data.agency, false],
+          ["Launched", data.launched, false],
+          ["Status", data.status, false],
+          ["Mass", data.mass, false],
+          ["Power", data.power, false],
+          ["Alt / Speed", data.speedOrAlt, false],
+          ["Orbit / Location", data.orbitLocation, true],
+          ["Key Instruments", data.instruments, true],
+        ]
+      : [
+          ["Diameter", data.diameter, false],
+          ["Gravity", data.gravity, false],
+          ["Mass", data.mass, false],
+          ["Temperature", data.temp, false],
+          ["Orbital Period", data.orbitPeriod, false],
+          ["Rotation", data.rotation, false],
+          ["Mean Distance", data.distanceLabel, true],
+          ["Atmosphere", data.atmosphere, true],
+        ];
     infoGrid.innerHTML = "";
     cells.forEach(([k, v, full]) => {
       const cell = document.createElement("div");
@@ -1808,13 +2338,22 @@ function updateInfoPane() {
   }
 
   const parentPlanet = data.parent || "";
-  const chipHostPlanet = parentPlanet || name;
-  const moonsList = PLANET_MOONS_LIST[chipHostPlanet] || [];
+  const chipHost = parentPlanet || name;
+  const moonsList = data.isSpacecraft ? [] : (PLANET_MOONS_LIST[chipHost] || []);
+  const craftList = HOST_SPACECRAFT_LIST[chipHost] || [];
   if (infoMoonsWrap && infoMoonsChips) {
-    if (moonsList.length > 0) {
+    if (moonsList.length > 0 || craftList.length > 0) {
       infoMoonsWrap.classList.remove("hidden");
       if (infoMoonsLabel) {
-        infoMoonsLabel.textContent = parentPlanet ? `${parentPlanet} Moons` : `Notable Moons (${moonsList.length})`;
+        if (data.isSpacecraft && parentPlanet) {
+          infoMoonsLabel.textContent = `${parentPlanet} Spacecraft`;
+        } else if (moonsList.length > 0 && craftList.length > 0) {
+          infoMoonsLabel.textContent = "Moons & Spacecraft";
+        } else if (craftList.length > 0) {
+          infoMoonsLabel.textContent = `Spacecraft (${craftList.length})`;
+        } else {
+          infoMoonsLabel.textContent = parentPlanet ? `${parentPlanet} Moons` : `Notable Moons (${moonsList.length})`;
+        }
       }
       infoMoonsChips.innerHTML = "";
       moonsList.forEach((mName) => {
@@ -1823,6 +2362,15 @@ function updateInfoPane() {
         chip.className = `moon-chip${mName === name ? " active" : ""}`;
         chip.textContent = mName;
         chip.addEventListener("click", () => setFocusTarget(mName));
+        infoMoonsChips.appendChild(chip);
+      });
+      craftList.forEach((cName) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `moon-chip${cName === name ? " active" : ""}`;
+        chip.style.borderColor = "rgba(96, 224, 255, 0.36)";
+        chip.textContent = cName;
+        chip.addEventListener("click", () => setFocusTarget(cName));
         infoMoonsChips.appendChild(chip);
       });
     } else {
@@ -1872,6 +2420,25 @@ const FULL_TOUR_STOPS = [
   { target: "Triton", durationSec: 8.0, isMoon: true },
 ];
 
+const SPACECRAFT_TOUR_STOPS = [
+  { target: "", durationSec: 6.0, isMoon: false },
+  { target: "ISS", durationSec: 8.0, isMoon: false },
+  { target: "Tiangong", durationSec: 7.5, isMoon: false },
+  { target: "Hubble", durationSec: 8.0, isMoon: false },
+  { target: "JWST", durationSec: 8.5, isMoon: false },
+  { target: "Apollo 11", durationSec: 8.5, isMoon: false },
+  { target: "Perseverance", durationSec: 8.5, isMoon: false },
+  { target: "Curiosity", durationSec: 8.0, isMoon: false },
+  { target: "Parker Solar Probe", durationSec: 8.0, isMoon: false },
+  { target: "OSIRIS-APEX", durationSec: 7.5, isMoon: false },
+  { target: "Juno", durationSec: 8.0, isMoon: false },
+  { target: "Europa Clipper", durationSec: 8.0, isMoon: false },
+  { target: "Huygens", durationSec: 8.5, isMoon: false },
+  { target: "New Horizons", durationSec: 8.0, isMoon: false },
+  { target: "Voyager 1", durationSec: 8.5, isMoon: false },
+  { target: "Voyager 2", durationSec: 8.5, isMoon: false },
+];
+
 const TOUR_AUDIO_SLUGS = {
   "": "overview",
   Sun: "sun",
@@ -1900,6 +2467,21 @@ const TOUR_AUDIO_SLUGS = {
   Oberon: "oberon",
   Neptune: "neptune",
   Triton: "triton",
+  ISS: "sc_iss",
+  Tiangong: "sc_tiangong",
+  Hubble: "sc_hubble",
+  JWST: "sc_jwst",
+  "Apollo 11": "sc_apollo11",
+  Perseverance: "sc_perseverance",
+  Curiosity: "sc_curiosity",
+  "Parker Solar Probe": "sc_parker",
+  "OSIRIS-APEX": "sc_osiris_apex",
+  Juno: "sc_juno",
+  "Europa Clipper": "sc_europa_clipper",
+  Huygens: "sc_huygens",
+  "New Horizons": "sc_new_horizons",
+  "Voyager 1": "sc_voyager1",
+  "Voyager 2": "sc_voyager2",
 };
 
 const tourMusicAudio = new Audio("./audio/tour/soundtrack.mp3");
@@ -1954,9 +2536,9 @@ function stopTourVoice() {
 
 function scheduleTourVoice(targetName) {
   stopTourVoice();
-  const slug = Object.prototype.hasOwnProperty.call(TOUR_AUDIO_SLUGS, targetName)
-    ? TOUR_AUDIO_SLUGS[targetName]
-    : "";
+  const slug = targetName === ""
+    ? (state.tourMode === "spacecraft" ? "sc_overview" : "overview")
+    : (Object.prototype.hasOwnProperty.call(TOUR_AUDIO_SLUGS, targetName) ? TOUR_AUDIO_SLUGS[targetName] : "");
   if (!slug || !state.tourVoiceEnabled || state.tourMuted || !state.tourActive) return;
 
   const token = tourVoiceToken;
@@ -1996,12 +2578,21 @@ function syncTourMuteUI() {
 }
 
 function getActiveTourStops() {
+  if (state.tourMode === "spacecraft") {
+    return SPACECRAFT_TOUR_STOPS;
+  }
   return state.tourIncludeMoons
     ? FULL_TOUR_STOPS
     : FULL_TOUR_STOPS.filter((s) => !s.isMoon);
 }
 
 function syncTourUI() {
+  if (tourModeSelect) tourModeSelect.value = state.tourMode;
+  if (tourMoonsCheck) {
+    const moonsRow = tourMoonsCheck.closest("label");
+    if (moonsRow) moonsRow.style.opacity = state.tourMode === "spacecraft" ? "0.45" : "1";
+    tourMoonsCheck.disabled = state.tourMode === "spacecraft";
+  }
   const stops = getActiveTourStops();
   const safeIdx = Math.max(0, Math.min(stops.length - 1, state.tourIndex));
   const curStop = stops[safeIdx] || stops[0];
@@ -2181,7 +2772,7 @@ function buildSolarSystem(w) {
     transparent: true,
     opacity: 0.0,
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(62, 40, 28), skyMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(180, 40, 28), skyMat);
   sc.add(skyDome);
   loadLocalTexture("./textures/milky_way.jpg", true, (tex) => {
     skyMat.map = tex;
@@ -2281,9 +2872,15 @@ function buildSolarSystem(w) {
 
   const refT = (getJulianDate(state.simTimeMs) - 2451545.0) / 36525.0;
   const planetNodes = [];
+  const planetNodeMap = {};
   const moonNodes = [];
   const moonNodeMap = {};
   const moonOrbitControls = {};
+  const craftNodes = [];
+  const craftNodeMap = {};
+  const craftGroup = new THREE.Group();
+  const craftOrbitGroup = new THREE.Group();
+  solarGroup.add(craftGroup, craftOrbitGroup);
   let moonMesh = null;
   let earthPivot = null;
   let earthCloudsMesh = null;
@@ -2608,6 +3205,127 @@ function buildSolarSystem(w) {
     const labelEl = createObservatoryLabel(el.name, { color: accentHex, kind: "planet", focusName: el.name });
 
     planetNodes.push({ el, pivot, bodyMesh, labelEl });
+    planetNodeMap[el.name] = { el, pivot, bodyMesh, tiltGroup, labelEl };
+  });
+
+  // -------------------------------------------------------------------------
+  // Humanity in Space: 15 Iconic Spacecraft & Explorers
+  // -------------------------------------------------------------------------
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const tmpCraftWorld = new THREE.Vector3();
+  const craftLookTarget = new THREE.Vector3(0, 0, 0);
+  let jwstLinkLine = null;
+  let jwstLinkGeo = null;
+
+  SPACECRAFT_SPECS.forEach((sp) => {
+    const root = new THREE.Group();
+    const model = createSpacecraftModel(sp.kind);
+    model.scale.setScalar(sp.scale);
+    root.add(model);
+
+    const hitSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(Math.max(sp.scale * 2.2, sp.mode === "surface" ? 0.014 : 0.048), 10, 8),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitSphere.userData.focusName = sp.name;
+    hitSphere.userData.parentHost = sp.parent || "";
+    hitSphere.userData.isDeepSpace = !sp.parent;
+    root.add(hitSphere);
+    activeCraftPickables.push(hitSphere);
+
+    const labelEl = createObservatoryLabel(sp.name, { color: sp.labelColor, kind: "craft", focusName: sp.name });
+    let orbitLine = null;
+    let orbitMat = null;
+
+    if (sp.mode === "orbit" && planetNodeMap[sp.parent]) {
+      orbitMat = new THREE.LineBasicMaterial({
+        color: sp.orbitColor,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      orbitLine = buildMoonOrbitRing(sp.dist, sp.incDeg, orbitMat);
+      planetNodeMap[sp.parent].pivot.add(orbitLine);
+      planetNodeMap[sp.parent].pivot.add(root);
+    } else if (sp.mode === "l2") {
+      craftGroup.add(root);
+      jwstLinkGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      orbitMat = new THREE.LineBasicMaterial({
+        color: 0xffd97d,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false,
+      });
+      jwstLinkLine = new THREE.Line(jwstLinkGeo, orbitMat);
+      craftOrbitGroup.add(jwstLinkLine);
+      orbitLine = jwstLinkLine;
+    } else if (sp.mode === "surface") {
+      let hostMesh = null;
+      if (sp.parent === "Moon" && moonMesh) hostMesh = moonMesh;
+      else if (sp.parent === "Mars" && planetNodeMap.Mars) hostMesh = planetNodeMap.Mars.bodyMesh;
+      else if (sp.parent === "Titan" && moonNodeMap.Titan) hostMesh = moonNodeMap.Titan.mesh;
+      if (hostMesh) {
+        const normal = latLonToSphereNormal(sp.latDeg, sp.lonDeg);
+        root.position.copy(normal).multiplyScalar(sp.hostRadius * 1.015);
+        root.quaternion.setFromUnitVectors(upAxis, normal);
+        hostMesh.add(root);
+      } else {
+        craftGroup.add(root);
+      }
+    } else if (sp.mode === "heliocentric") {
+      const pts = [];
+      const I = sp.I * DEG;
+      const Omega = sp.Omega * DEG;
+      const omega = (sp.wbar - sp.Omega) * DEG;
+      const cosO = Math.cos(Omega);
+      const sinO = Math.sin(Omega);
+      const cosw = Math.cos(omega);
+      const sinw = Math.sin(omega);
+      const cosI = Math.cos(I);
+      const sinI = Math.sin(I);
+      for (let i = 0; i < 128; i++) {
+        const E = (i / 128) * Math.PI * 2;
+        const xp = sp.a * (Math.cos(E) - sp.e);
+        const yp = sp.a * Math.sqrt(Math.max(0, 1 - sp.e * sp.e)) * Math.sin(E);
+        const xE = (cosO * cosw - sinO * sinw * cosI) * xp + (-cosO * sinw - sinO * cosw * cosI) * yp;
+        const yE = (sinO * cosw + cosO * sinw * cosI) * xp + (-sinO * sinw + cosO * cosw * cosI) * yp;
+        const zE = (sinw * sinI) * xp + (cosw * sinI) * yp;
+        const vis = eclipticAUToVisual({ xEcl: xE, yEcl: yE, zEcl: zE, rAU: Math.hypot(xE, yE, zE) });
+        pts.push(new THREE.Vector3(vis.x, vis.y, vis.z));
+      }
+      orbitMat = new THREE.LineBasicMaterial({
+        color: sp.orbitColor,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      });
+      orbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), orbitMat);
+      craftOrbitGroup.add(orbitLine);
+      craftGroup.add(root);
+    } else if (sp.mode === "interstellar") {
+      const lon = sp.eclLonDeg * DEG;
+      const lat = sp.eclLatDeg * DEG;
+      const dirX = Math.cos(lat) * Math.cos(lon);
+      const dirY = Math.cos(lat) * Math.sin(lon);
+      const dirZ = Math.sin(lat);
+      const rStart = auToVisualRadius(6.0);
+      const rEnd = auToVisualRadius(sp.rAU2026);
+      const pStart = new THREE.Vector3(dirX * rStart, dirZ * rStart, -dirY * rStart);
+      const pEnd = new THREE.Vector3(dirX * rEnd, dirZ * rEnd, -dirY * rEnd);
+      orbitMat = new THREE.LineBasicMaterial({
+        color: sp.orbitColor,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+      });
+      orbitLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pStart, pEnd]), orbitMat);
+      craftOrbitGroup.add(orbitLine);
+      craftGroup.add(root);
+    }
+
+    const cNode = { sp, root, model, hitSphere, labelEl, orbitLine, orbitMat, curAU: 0, curAngleDeg: 0 };
+    craftNodes.push(cNode);
+    craftNodeMap[sp.name] = cNode;
   });
 
   // Subtle Sun label (vector DOM overlay)
@@ -2882,6 +3600,64 @@ function buildSolarSystem(w) {
       dustTail.scale.set(1, activity * 0.72, 1);
       dustMat.opacity = Math.min(0.55, 0.16 + activity * 0.26);
     });
+
+    // Update all 15 spacecraft positions & realistic sunward / nadir orientations
+    craftNodes.forEach((cn) => {
+      const sp = cn.sp;
+      const isFocused = state.focusTarget === sp.name;
+      cn.root.visible = state.showSpacecraft;
+      if (cn.orbitLine && (sp.mode === "heliocentric" || sp.mode === "interstellar")) {
+        cn.orbitLine.visible = state.showSpacecraft && state.showOrbits;
+      }
+      if (sp.mode === "orbit") {
+        const effectivePeriod = sp.periodDays < 1 ? Math.max(0.064, sp.periodDays) : sp.periodDays;
+        const rawDeg = sp.phaseDeg + (360.0 / effectivePeriod) * (sp.periodDays < 1 ? dJ2000 * 0.08 : spinDays);
+        const angle = rawDeg * DEG;
+        const inc = sp.incDeg * DEG;
+        cn.curAngleDeg = ((rawDeg % 360) + 360) % 360;
+        cn.root.position.set(
+          sp.dist * Math.cos(angle),
+          sp.dist * Math.sin(angle) * Math.sin(inc),
+          -sp.dist * Math.sin(angle) * Math.cos(inc)
+        );
+        cn.root.rotation.set(0, angle + Math.PI * 0.5, 0);
+      } else if (sp.mode === "l2" && planetPosMap.Earth) {
+        const ev = planetPosMap.Earth.vis;
+        const len = Math.hypot(ev.x, ev.y, ev.z) || 1;
+        const lx = ev.x + (ev.x / len) * sp.l2Dist;
+        const ly = ev.y + (ev.y / len) * sp.l2Dist;
+        const lz = ev.z + (ev.z / len) * sp.l2Dist;
+        cn.root.position.set(lx, ly, lz);
+        cn.root.lookAt(craftLookTarget);
+        if (jwstLinkGeo) {
+          const arr = jwstLinkGeo.attributes.position.array;
+          arr[0] = ev.x; arr[1] = ev.y; arr[2] = ev.z;
+          arr[3] = lx; arr[4] = ly; arr[5] = lz;
+          jwstLinkGeo.attributes.position.needsUpdate = true;
+        }
+      } else if (sp.mode === "heliocentric") {
+        const pAU = solveHeliocentricAU(sp, T);
+        const vis = eclipticAUToVisual(pAU);
+        cn.curAU = pAU.rAU;
+        cn.root.position.set(vis.x, vis.y, vis.z);
+        cn.root.lookAt(craftLookTarget);
+      } else if (sp.mode === "interstellar") {
+        const yrsFrom2026 = (jd - 2461406.5) / 365.25;
+        const rAU = sp.rAU2026 + sp.speedAUPerYr * yrsFrom2026;
+        const rVis = auToVisualRadius(rAU);
+        const lon = sp.eclLonDeg * DEG;
+        const lat = sp.eclLatDeg * DEG;
+        const x = Math.cos(lat) * Math.cos(lon) * rVis;
+        const y = Math.sin(lat) * rVis;
+        const z = -Math.cos(lat) * Math.sin(lon) * rVis;
+        cn.curAU = rAU;
+        cn.root.position.set(x, y, z);
+        cn.root.lookAt(craftLookTarget);
+      }
+      // Apply smooth 360° drag-to-inspect / Guided Tour turntable rotation on the craft model
+      cn.model.rotation.y = isFocused ? state.inspectYaw : 0;
+      cn.model.rotation.x = isFocused ? state.inspectPitch : 0;
+    });
   }
 
   // Initial real-time placement
@@ -2941,23 +3717,55 @@ function buildSolarSystem(w) {
       cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
 
       const focusedMoonNode = state.focusTarget ? moonNodeMap[state.focusTarget] : null;
-      const activeParentPlanet = focusedMoonNode ? focusedMoonNode.parentName : state.focusTarget;
+      const focusedCraftNode = state.focusTarget ? craftNodeMap[state.focusTarget] : null;
+      const craftParent = focusedCraftNode ? focusedCraftNode.sp.parent : "";
+      const activeParentPlanet = focusedMoonNode
+        ? focusedMoonNode.parentName
+        : (craftParent && moonNodeMap[craftParent]
+            ? moonNodeMap[craftParent].parentName
+            : (craftParent || state.focusTarget));
 
-      // Smoothly fade moon orbit rings in when zoomed into a planet or one of its moons
+      // Smoothly fade moon orbit rings in when zoomed into a planet, its moons, or its spacecraft
       const orbitFade = 1 - Math.exp(-dt * 5.0);
       Object.keys(moonOrbitControls).forEach((pName) => {
         const ctrl = moonOrbitControls[pName];
         const targetOp =
           activeParentPlanet === pName && state.showOrbits
-            ? (focusedMoonNode ? 0.20 : 0.34)
+            ? (focusedMoonNode || focusedCraftNode ? 0.20 : 0.34)
             : 0.0;
         ctrl.mat.opacity += (targetOp - ctrl.mat.opacity) * orbitFade;
         ctrl.group.visible = ctrl.mat.opacity > 0.005;
       });
 
-      // Smooth click-to-zoom lerp onto Sun, planet, moon, or back to full Solar System
+      // Fade local spacecraft orbit rings (ISS, Tiangong, Hubble, Juno, JWST link)
+      craftNodes.forEach((cn) => {
+        if (!cn.orbitMat || (cn.sp.mode !== "orbit" && cn.sp.mode !== "l2")) return;
+        const showRing = state.showSpacecraft && state.showOrbits &&
+          (state.focusTarget === cn.sp.name || activeParentPlanet === cn.sp.parent || state.tourMode === "spacecraft");
+        const targetOp = showRing ? (state.focusTarget === cn.sp.name ? 0.45 : 0.24) : 0.0;
+        cn.orbitMat.opacity += (targetOp - cn.orbitMat.opacity) * orbitFade;
+        if (cn.orbitLine) cn.orbitLine.visible = cn.orbitMat.opacity > 0.005;
+      });
+
+      // Sync world matrices before computing exact local focus coords for spacecraft
+      solarGroup.updateMatrixWorld(true);
+
+      // Smooth click-to-zoom lerp onto Sun, planet, moon, spacecraft, or full Solar System
       let goalScale = defaultScale;
-      if (focusedMoonNode && planetPosMap[focusedMoonNode.parentName]) {
+      if (focusedCraftNode) {
+        goalScale = focusedCraftNode.sp.focusScale || 18;
+        focusedCraftNode.root.getWorldPosition(tmpCraftWorld);
+        focusLocal.copy(tmpCraftWorld);
+        solarGroup.worldToLocal(focusLocal);
+        const cosX = Math.cos(solarTiltX);
+        const sinX = Math.sin(solarTiltX);
+        const sx = focusLocal.x * goalScale;
+        const sy = focusLocal.y * goalScale;
+        const sz = focusLocal.z * goalScale;
+        const ry = sy * cosX - sz * sinX;
+        const rz = sy * sinX + sz * cosX;
+        focusGoalPos.set(-sx, -ry, -1.35 - rz);
+      } else if (focusedMoonNode && planetPosMap[focusedMoonNode.parentName]) {
         goalScale = Math.min(24, Math.max(9.5, 0.23 / focusedMoonNode.radius));
         if (focusedMoonNode.parentName === "Earth" && earthPivot) {
           focusLocal.copy(earthPivot.position).add(focusedMoonNode.mesh.position);
@@ -3031,10 +3839,46 @@ function buildSolarSystem(w) {
         }
       });
 
+      craftNodes.forEach((cn) => {
+        const sp = cn.sp;
+        const isFocused = state.focusTarget === sp.name;
+        const isDeep = !sp.parent;
+        const hostMatches =
+          sp.parent &&
+          (state.focusTarget === sp.parent ||
+            activeParentPlanet === sp.parent ||
+            (sp.parent === "Moon" && state.focusTarget === "Moon") ||
+            (sp.parent === "Titan" && state.focusTarget === "Titan"));
+        const showCraftLabel =
+          state.showLabels &&
+          state.showSpacecraft &&
+          (isFocused || (isDeep && (state.focusTarget === "" || state.tourMode === "spacecraft")) || hostMatches);
+        if (showCraftLabel) {
+          cn.root.getWorldPosition(worldPosTmp);
+          projectLabel(cn.labelEl, worldPosTmp, sp.scale * 1.15 * curScale, isFocused ? 12 : 6, true, isFocused);
+        } else {
+          cn.labelEl.classList.remove("visible", "is-focused");
+        }
+      });
+
       if (t - lastHudUpdate > 0.15) {
         if (solarDateVal) solarDateVal.textContent = formatUtcTimestamp(state.simTimeMs);
         if (infoLive && state.focusTarget) {
-          if (focusedMoonNode) {
+          if (focusedCraftNode) {
+            const sp = focusedCraftNode.sp;
+            if (sp.mode === "interstellar") {
+              const ltHours = (focusedCraftNode.curAU * 499.005) / 3600.0;
+              infoLive.textContent = `${focusedCraftNode.curAU.toFixed(2)} AU from Sun · ${ltHours.toFixed(1)} light-hours one-way`;
+            } else if (sp.mode === "heliocentric") {
+              infoLive.textContent = `${focusedCraftNode.curAU.toFixed(3)} AU from Sun · Live heliocentric orbit`;
+            } else if (sp.mode === "surface") {
+              infoLive.textContent = `${sp.parent} surface · ${Math.abs(sp.latDeg).toFixed(2)}°${sp.latDeg >= 0 ? "N" : "S"}, ${Math.abs(sp.lonDeg).toFixed(2)}°${sp.lonDeg >= 0 ? "E" : "W"}`;
+            } else if (sp.mode === "l2") {
+              infoLive.textContent = `Sun–Earth L2 · 1.5M km anti-sunward · Shield sun-locked`;
+            } else {
+              infoLive.textContent = `${sp.parent} orbit · phase ${focusedCraftNode.curAngleDeg.toFixed(1)}° · ${sp.incDeg.toFixed(1)}° incl`;
+            }
+          } else if (focusedMoonNode) {
             const angDeg = focusedMoonNode.curAngleDeg || 0;
             const dirLabel = focusedMoonNode.spec && focusedMoonNode.spec.chaoticTumble
               ? "Chaotic tumble"
@@ -3166,6 +4010,7 @@ function loadScene(sceneId) {
   updateInfoPane();
   activeSolarPickables = [];
   activeMoonPickables = [];
+  activeCraftPickables = [];
   activeSolarGroup = null;
   if (currentScene) disposeScene(currentScene);
   clearObservatoryLabels();
@@ -3534,6 +4379,25 @@ if (cometsCheck) {
   cometsCheck.addEventListener("change", () => { state.showComets = cometsCheck.checked; });
 }
 
+if (spacecraftCheck) {
+  spacecraftCheck.addEventListener("change", () => { state.showSpacecraft = spacecraftCheck.checked; });
+}
+
+if (tourModeSelect) {
+  tourModeSelect.addEventListener("change", () => {
+    const nextMode = tourModeSelect.value === "spacecraft" ? "spacecraft" : "solar";
+    if (nextMode === state.tourMode) return;
+    state.tourMode = nextMode;
+    state.tourIndex = 0;
+    state.tourElapsed = 0;
+    if (state.tourActive) {
+      applyTourStop(1);
+    } else {
+      syncTourUI();
+    }
+  });
+}
+
 if (focusSelect) {
   focusSelect.addEventListener("change", () => { setFocusTarget(focusSelect.value); });
 }
@@ -3741,8 +4605,23 @@ canvas.addEventListener("click", (e) => {
   clickNDC.y = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
   raycaster.setFromCamera(clickNDC, camera);
 
-  // When zoomed into a planet or one of its moons, check its moons first for smooth 2-level zoom
+  // When spacecraft are visible, check spacecraft hit targets first (scoped cleanly to host/deep space)
   const activeParent = getMoonParent(state.focusTarget) || state.focusTarget;
+  if (state.showSpacecraft && activeCraftPickables.length > 0) {
+    const scopedCraft = activeCraftPickables.filter((c) => {
+      if (c.userData.isDeepSpace) return state.focusTarget === "" || state.tourMode === "spacecraft" || c.userData.focusName === state.focusTarget;
+      return c.userData.parentHost === state.focusTarget || c.userData.parentHost === activeParent;
+    });
+    if (scopedCraft.length > 0) {
+      const cHits = raycaster.intersectObjects(scopedCraft, false);
+      if (cHits.length > 0 && cHits[0].object.userData.focusName) {
+        setFocusTarget(cHits[0].object.userData.focusName);
+        return;
+      }
+    }
+  }
+
+  // When zoomed into a planet or one of its moons, check its moons first for smooth 2-level zoom
   if (activeParent && activeMoonPickables.length > 0) {
     const scopedMoons = activeMoonPickables.filter((m) => m.userData.parentPlanet === activeParent);
     if (scopedMoons.length > 0) {
@@ -4016,6 +4895,17 @@ window.livelyPropertyListener = function (name, val) {
   } else if (name === "showComets") {
     state.showComets = Boolean(val);
     if (cometsCheck) cometsCheck.checked = state.showComets;
+  } else if (name === "showSpacecraft") {
+    state.showSpacecraft = Boolean(val);
+    if (spacecraftCheck) spacecraftCheck.checked = state.showSpacecraft;
+  } else if (name === "tourMode") {
+    const nextMode = val === 1 || val === "spacecraft" || String(val).includes("Humanity") ? "spacecraft" : "solar";
+    state.tourMode = nextMode;
+    state.tourIndex = 0;
+    state.tourElapsed = 0;
+    if (tourModeSelect) tourModeSelect.value = nextMode;
+    if (state.tourActive) applyTourStop(1);
+    else syncTourUI();
   } else if (name === "showHud") {
     toggleHud(Boolean(val));
   } else if (name === "guidedTour") {
@@ -4125,8 +5015,13 @@ if (isWallpaperMode) {
 }
 
 loadScene(initialScene);
+const qTour = urlParams.get("tour");
+if (qTour === "spacecraft") {
+  state.tourMode = "spacecraft";
+  if (tourModeSelect) tourModeSelect.value = "spacecraft";
+}
 syncTourUI();
-if (urlParams.get("tour") === "1") {
+if (qTour === "1" || qTour === "solar" || qTour === "spacecraft") {
   startGuidedTour();
 }
 updateStatus("Mouse Mode", "warn", "Starting webcam automatically… (move mouse anytime to preview).");
