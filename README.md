@@ -44,6 +44,8 @@ Download **`HeadTracked_3D_Solar_System_Web.zip`** from the [**Latest Release**]
 4. Right-click the wallpaper in Lively → **Customize** to switch scenes, focus planets, toggle **Orbit Paths / Planet Labels / Comets & Tails**, or switch between **Real-Time (`Now`)** and **Time-Lapse** (`1 Hour/s` → `1 Month/s`).
 
 > Mouse parallax works immediately out of the box inside Lively! Want live **webcam head-tracking directly on your desktop wallpaper** too? Run the optional local bridge below.
+>
+> **Stability tip:** Set Windows **Settings → Personalization → Background** to **Picture** or **Solid color** (not **Slideshow**). Every time Windows Slideshow advances, `explorer.exe` destroys and recreates `WorkerW`, which forces Lively Wallpaper to reset and reload.
 
 ### 3. Optional Desktop Webcam Bridge (for Lively Wallpaper)
 Because Lively's sandboxed WebView2 doesn't display a camera permission prompt, this repo ships a lightweight localhost-only (`127.0.0.1:8787`) Python bridge using **OpenCV + YuNet** eye-landmark detection:
