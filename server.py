@@ -35,9 +35,16 @@ CONFLICT_PROCESSES = {
     "streamlabs obs.exe",
     "streamlabs desktop.exe",
     "obs64.exe",
-    "r5apex.exe",
-    "r5apex_dx12.exe",
+    "xsplit.core.exe",
+    "zoom.exe",
+    "ms-teams.exe",
+    "webex.exe",
 }
+_extra_pause_apps = os.environ.get("HEADTRACK_PAUSE_APPS", "")
+for _app in _extra_pause_apps.split(","):
+    _clean = _app.strip().lower()
+    if _clean:
+        CONFLICT_PROCESSES.add(_clean)
 
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("application/javascript", ".mjs")
@@ -77,7 +84,25 @@ _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 _kernel32.CloseHandle.restype = wintypes.BOOL
 
 
+def is_fullscreen_game_running() -> str:
+    """Detect ANY fullscreen 3D game or presentation mode (game-agnostic)."""
+    try:
+        state = ctypes.c_int(0)
+        hr = ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+        if hr == 0:
+            if state.value == 3:  # QUNS_RUNNING_D3D_FULL_SCREEN
+                return "fullscreen_game"
+            if state.value == 4:  # QUNS_PRESENTATION_MODE
+                return "presentation_mode"
+    except Exception:
+        pass
+    return ""
+
+
 def get_running_conflict() -> str:
+    fs_reason = is_fullscreen_game_running()
+    if fs_reason:
+        return fs_reason
     snap = _kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
     if not snap or snap == INVALID_HANDLE_VALUE:
         return ""
@@ -144,7 +169,7 @@ class HeadTracker:
             found = get_running_conflict()
             with self.lock:
                 self.conflict_app = found
-            self._stop.wait(2.5)
+            self._stop.wait(2.0)
 
     def set_enabled(self, flag: bool):
         with self.lock:

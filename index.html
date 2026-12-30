@@ -453,6 +453,7 @@
     <div class="row">
       <button id="camBtn" class="primary" type="button">Enable Webcam</button>
       <button id="recenterBtn" class="secondary" type="button" title="Recenter (Space)">Recenter</button>
+      <button id="screenBtn" class="secondary" type="button" title="Choose Display" style="display:none;">Display</button>
       <button id="fsBtn" class="secondary" type="button" title="Fullscreen (F)">Full</button>
     </div>
 
@@ -460,6 +461,13 @@
       <label for="cameraSelect">Camera</label>
       <select id="cameraSelect">
         <option value="">Default hardware camera</option>
+      </select>
+    </div>
+
+    <div id="screenField" class="field" style="display:none;">
+      <label for="screenSelect">Display (Fullscreen Target)</label>
+      <select id="screenSelect">
+        <option value="">Current Display</option>
       </select>
     </div>
 

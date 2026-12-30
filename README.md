@@ -53,8 +53,15 @@ python -m venv .venv
 .\Launch_HeadTrack_3D.bat
 ```
 
-- **Auto-releases your webcam automatically** via a zero-overhead Win32 process snapshot whenever `Streamlabs`, `OBS`, or `Apex Legends` starts, when Lively stays paused (>12s), or when you uncheck **Desktop Webcam Head-Tracking** in Lively Customize.
+- **Auto-releases your webcam automatically** (100% game-agnostic!) whenever **any fullscreen Direct3D game** or presentation mode starts (via Windows `SHQueryUserNotificationState`), whenever common streaming/video-call apps (`OBS`, `Streamlabs`, `XSplit`, `Zoom`, `Teams`, `Webex`) are running, when Lively stays paused (>12s), or when you uncheck **Desktop Webcam Head-Tracking** in Lively Customize. Add any extra app `.exe` names via the `HEADTRACK_PAUSE_APPS` environment variable (comma-separated).
 - Includes a **self-healing capture watchdog** (alternates `DSHOW` / `MSMF` if a USB camera stalls).
+
+---
+
+## 🖥️ Multi-Monitor / Choose Your Screen
+
+- **In Lively Wallpaper:** Click the **Monitor icon** in Lively's top-right toolbar to pick *Selected Screen Only*, *Span Across Screens*, or *Duplicate Same Wallpaper* — or run **`Select_Lively_Screen.bat`** to list your connected monitors and move the wallpaper to a specific display (`1`, `2`, etc.) with one key press.
+- **In the Browser (Chrome / Edge / Brave):** Click **Display** in the HUD *(shown when multi-screen management is supported)* and pick which monitor opens fullscreen when you press **`F`** or **Full**.
 
 ---
 

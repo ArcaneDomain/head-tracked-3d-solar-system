@@ -56,8 +56,11 @@ const statusText = document.getElementById("statusText");
 const statusNote = document.getElementById("statusNote");
 const camBtn = document.getElementById("camBtn");
 const recenterBtn = document.getElementById("recenterBtn");
+const screenBtn = document.getElementById("screenBtn");
 const fsBtn = document.getElementById("fsBtn");
 const cameraSelect = document.getElementById("cameraSelect");
+const screenField = document.getElementById("screenField");
+const screenSelect = document.getElementById("screenSelect");
 const sceneButtons = Array.from(document.querySelectorAll(".scene-btn"));
 const solarControls = document.getElementById("solarControls");
 const solarDateVal = document.getElementById("solarDateVal");
@@ -2336,9 +2339,55 @@ function enableWallpaperMode() {
   toggleHud(false);
 }
 
+// ---------------------------------------------------------------------------
+// Multi-Monitor Fullscreen Picker (Window Management API in Chromium)
+// ---------------------------------------------------------------------------
+let availableScreens = [];
+
+async function refreshScreens(requestPermission = false) {
+  if (!("getScreenDetails" in window)) return;
+  try {
+    if (!requestPermission && navigator.permissions && navigator.permissions.query) {
+      const p = await navigator.permissions.query({ name: "window-management" }).catch(() => null);
+      if (p && p.state !== "granted") {
+        if (screenBtn && !isWallpaperMode) screenBtn.style.display = "inline-block";
+        return;
+      }
+    }
+    const details = await window.getScreenDetails();
+    availableScreens = Array.from(details.screens || []);
+    if (screenSelect && availableScreens.length > 0) {
+      screenSelect.innerHTML = "";
+      availableScreens.forEach((s, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        const tag = s.isPrimary ? "Primary" : "Secondary";
+        const label = s.label || `Display ${i + 1}`;
+        opt.textContent = `${i + 1}: ${label} (${s.width}×${s.height} ${tag})`;
+        if (s === details.currentScreen) opt.selected = true;
+        screenSelect.appendChild(opt);
+      });
+    }
+    const showPicker = availableScreens.length >= 2 && !isWallpaperMode;
+    if (screenField) screenField.style.display = showPicker ? "block" : "none";
+    if (screenBtn) screenBtn.style.display = "none";
+  } catch {
+    if (screenField) screenField.style.display = "none";
+  }
+}
+
+if (screenBtn) {
+  screenBtn.addEventListener("click", () => refreshScreens(true));
+}
+
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(() => {});
+    const idx = screenSelect && screenSelect.value !== "" ? parseInt(screenSelect.value, 10) : -1;
+    const chosenScreen = idx >= 0 && availableScreens[idx] ? availableScreens[idx] : null;
+    const opts = chosenScreen ? { screen: chosenScreen } : undefined;
+    document.documentElement.requestFullscreen(opts).catch(() => {
+      document.documentElement.requestFullscreen().catch(() => {});
+    });
   } else {
     document.exitFullscreen().catch(() => {});
   }
@@ -2593,6 +2642,8 @@ if (qFocus && FOCUS_TARGETS.includes(qFocus)) {
 
 if (isWallpaperMode) {
   enableWallpaperMode();
+} else {
+  refreshScreens(false).catch(() => {});
 }
 
 loadScene(initialScene);
