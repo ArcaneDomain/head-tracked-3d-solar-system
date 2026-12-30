@@ -12,8 +12,9 @@ Move your head left, right, up, down, or closer to peek behind planets, around S
 
 - **True Off-Axis Perspective Projection** — The screen plane sits locked at `z = 0`; the asymmetric camera frustum updates every frame so planets recede deep inside your monitor while foreground objects float *in front of the glass*.
 - **Live Real-Time JPL J2000 Orbits (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)** straight from your PC clock.
-- **15 Iconic Solar System Moons** — Earth's **Moon** (real LRO texture + bump map), Mars's **Phobos & Deimos**, Jupiter's 4 **Galilean moons** (**Io, Europa, Ganymede, Callisto** in real 1:2:4 Laplace resonance), Saturn's **Enceladus, Rhea, Titan** *(with amber haze halo)*, & **Iapetus**, Uranus's vertical-plane **Miranda, Ariel, Titania & Oberon**, and Neptune's retrograde **Triton** — their delicate orbit rings and mini labels fade in smoothly when you zoom into a planet, keeping the full-system view clean.
-- **Classic Observatory Vector Labels** — Crisp 3D-projected HTML/DOM astronomical typography (`Cinzel` with classic serif fallback), fine hairline stems, and clickable planet/Sun names that stay razor-sharp at every zoom level.
+- **15 Iconic Solar System Moons (Real Spacecraft Imagery)** — Earth's **Moon** (LRO + bump map), Mars's **Phobos & Deimos**, Jupiter's 4 **Galilean moons** (**Io, Europa, Ganymede, Callisto** in real 1:2:4 Laplace resonance), Saturn's **Enceladus, Rhea, Titan** *(Cassini surface map beneath rotating golden clouds + haze halo)*, & **Iapetus**, Uranus's vertical-plane **Miranda, Ariel, Titania & Oberon**, and Neptune's retrograde **Triton** — orbit rings and mini labels fade in when zoomed into a planet, and **clicking any moon zooms right up to it** with its parent planet looming behind.
+- **Classic Observatory Vector Labels** — Crisp 3D-projected HTML/DOM astronomical typography (`Cinzel` with classic serif fallback), fine hairline stems, and clickable planet/moon/Sun names that stay razor-sharp at every zoom level.
+- **Slide-Out Vital Statistics Dossier** — Clicking any planet, moon, or the Sun smoothly slides out a Classic Observatory info pane right alongside the HUD with diameter, gravity, mass, temperature, orbital/rotation period, distance, atmosphere, discovery notes, quick-jump moon chips, and `← Back` / `× Full System` navigation (`I` toggles the dossier; `☰ HUD` in the top-left corner opens/closes controls cleanly on desktop).
 - **Real NASA / Spacecraft Surface Textures** — Includes local mission maps (SDO, MESSENGER, Magellan, Blue Marble, LRO, Viking/MRO, Cassini, Voyager 2):
   - Topographic **bump relief** on Mercury, Venus, Earth, Moon, and Mars
   - **Earth** with glossy oceans / matte continents (`roughnessMap`), a **separate rotating translucent cloud layer**, and soft atmospheric limb glow
@@ -21,7 +22,7 @@ Move your head left, right, up, down, or closer to peek behind planets, around S
   - **4K 360° Milky Way sky dome** sitting behind the 3D parallax starfield
   - Instant procedural texture fallback if any image fails to load
 - **3D Comets with Sun-Opposed Tails** — **1P/Halley** (real retrograde eccentric orbit) and **C/2026 A1** (active inner-system visitor) with dynamically oriented cyan **ion tails**, curved warm-gold **dust tails**, wake particles, and distance-scaled intensity.
-- **Click-to-Zoom Planet Focus** — Click any planet or the Sun to smoothly glide into close-up (`z ≈ -1.35`) with a live info pill showing **AU distance**, **heliocentric longitude**, and **axial tilt**. Press `Esc` or click empty space to pull back out.
+- **Click-to-Zoom Two-Level Focus** — Click any planet, moon, or the Sun to smoothly glide into close-up (`z ≈ -1.35`) with live orbital telemetry. Press **`Esc`** or click empty space to step back one level (moon → parent planet → full Solar System).
 - **4 Switchable 3D Scenes (`1`–`4`)** — `Holo Room`, `Target Box`, `Solar System` *(default)*, and `Obsidian Gallery`.
 - **Smooth One-Euro Head-Tracking** — Runs natively in browsers via MediaPipe `FaceLandmarker` (GPU with CPU fallback), plus an optional **auto-releasing OpenCV + YuNet desktop bridge** for **Lively Wallpaper** that frees your webcam whenever you launch a fullscreen game, Streamlabs, OBS, or a video-call app.
 
@@ -71,12 +72,13 @@ python -m venv .venv
 
 | Control | Action |
 |---|---|
-| **Click any planet / Sun** | Smooth close-up zoom with live telemetry pill |
-| **`Esc`** or click empty space | Zoom back out to the full Solar System |
+| **Click any planet, moon, or Sun** | Two-level zoom (System → Planet → Moon) with slide-out vital stats |
+| **`Esc`** or click empty space | Step back one level (Moon → Planet → Full Solar System) |
+| **`I`** | Collapse / reopen the vital-statistics info pane |
+| **`☰ HUD`** / **`H`** | Show / hide the HUD controls (subtle corner tab in Lively Wallpaper) |
 | **`1` – `4`** | Switch scenes (`Holo Room`, `Target Box`, `Solar System`, `Obsidian`) |
 | **`Space`** | Recenter head-tracking origin |
 | **`F`** | Toggle fullscreen *(strongest floating-glass illusion)* |
-| **`H`** | Show / hide HUD controls |
 
 ---
 

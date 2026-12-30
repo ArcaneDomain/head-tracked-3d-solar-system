@@ -54,6 +54,11 @@
     "value": true,
     "text": "Show Comets & Tails"
   },
+  "showHud": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Show On-Screen HUD"
+  },
   "useWebcamBridge": {
     "type": "checkbox",
     "value": true,

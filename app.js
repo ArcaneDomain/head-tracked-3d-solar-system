@@ -52,6 +52,20 @@ const labelLayer = document.getElementById("labelLayer");
 const video = document.getElementById("webcamVideo");
 const hud = document.getElementById("hud");
 const hudShowBtn = document.getElementById("hudShowBtn");
+const hudCloseBtn = document.getElementById("hudCloseBtn");
+const infoPane = document.getElementById("infoPane");
+const infoTitle = document.getElementById("infoTitle");
+const infoSubtitle = document.getElementById("infoSubtitle");
+const infoLive = document.getElementById("infoLive");
+const infoGrid = document.getElementById("infoGrid");
+const infoNote = document.getElementById("infoNote");
+const infoMoonsWrap = document.getElementById("infoMoonsWrap");
+const infoMoonsLabel = document.getElementById("infoMoonsLabel");
+const infoMoonsChips = document.getElementById("infoMoonsChips");
+const infoBackBtn = document.getElementById("infoBackBtn");
+const infoResetBtn = document.getElementById("infoResetBtn");
+const infoHideBtn = document.getElementById("infoHideBtn");
+const infoReopenChip = document.getElementById("infoReopenChip");
 const statusBadge = document.getElementById("statusBadge");
 const statusText = document.getElementById("statusText");
 const statusNote = document.getElementById("statusNote");
@@ -71,10 +85,6 @@ const solarSpeedSelect = document.getElementById("solarSpeedSelect");
 const orbitsCheck = document.getElementById("orbitsCheck");
 const labelsCheck = document.getElementById("labelsCheck");
 const cometsCheck = document.getElementById("cometsCheck");
-const focusHud = document.getElementById("focusHud");
-const focusTitle = document.getElementById("focusTitle");
-const focusStats = document.getElementById("focusStats");
-const focusResetBtn = document.getElementById("focusResetBtn");
 const bridgeCheck = document.getElementById("bridgeCheck");
 const strengthSlider = document.getElementById("strengthSlider");
 const strengthVal = document.getElementById("strengthVal");
@@ -228,6 +238,7 @@ const state = {
   showComets: true,
   useWebcamBridge: true,
   focusTarget: "",
+  infoCollapsed: false,
   simTimeMs: Date.now(),
   parallaxStrength: parseFloat(strengthSlider.value),
   depthSensitivity: parseFloat(depthSlider.value),
@@ -1250,7 +1261,391 @@ function formatUtcTimestamp(ms) {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
 }
 
-const FOCUS_TARGETS = ["", "Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
+const FOCUS_TARGETS = [
+  "", "Sun",
+  "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune",
+  "Moon", "Phobos", "Deimos",
+  "Io", "Europa", "Ganymede", "Callisto",
+  "Enceladus", "Rhea", "Titan", "Iapetus",
+  "Miranda", "Ariel", "Titania", "Oberon",
+  "Triton",
+];
+
+const MOON_TEXTURE_PATHS = {
+  Phobos: "./textures/moons/phobos.jpg",
+  Deimos: "./textures/moons/deimos.jpg",
+  Io: "./textures/moons/io.jpg",
+  Europa: "./textures/moons/europa.jpg",
+  Ganymede: "./textures/moons/ganymede.jpg",
+  Callisto: "./textures/moons/callisto.jpg",
+  Enceladus: "./textures/moons/enceladus.jpg",
+  Rhea: "./textures/moons/rhea.jpg",
+  Titan: "./textures/moons/titan.jpg",
+  Iapetus: "./textures/moons/iapetus.jpg",
+  Miranda: "./textures/moons/miranda.jpg",
+  Ariel: "./textures/moons/ariel.jpg",
+  Titania: "./textures/moons/titania.jpg",
+  Oberon: "./textures/moons/oberon.jpg",
+  Triton: "./textures/moons/triton.jpg",
+};
+
+const BODY_VITALS = {
+  Sun: {
+    type: "G2V Main-Sequence Star",
+    accent: "#ffd97d",
+    diameter: "1,392,700 km",
+    mass: "1.989 × 10³⁰ kg (333,000 M⊕)",
+    gravity: "274 m/s² (27.9 g)",
+    temp: "5,505 °C (photosphere)",
+    orbitPeriod: "~230 Myr (galactic)",
+    rotation: "25.4 d (equator)",
+    distanceLabel: "0.000 AU (system center)",
+    atmosphere: "73.5% Hydrogen, 24.9% Helium, 1.6% heavier elements",
+    note: "Contains 99.86% of the Solar System's mass, fusing ~600 million tonnes of hydrogen into helium every second.",
+  },
+  Mercury: {
+    type: "Terrestrial Planet",
+    accent: "#b7b2aa",
+    diameter: "4,879 km",
+    mass: "3.30 × 10²³ kg (0.055 M⊕)",
+    gravity: "3.70 m/s² (0.38 g)",
+    temp: "−180 °C to +430 °C",
+    orbitPeriod: "87.97 days",
+    rotation: "58.65 days (prograde)",
+    distanceLabel: "0.39 AU mean",
+    atmosphere: "Trace exosphere (O₂, Na, H₂, He, K)",
+    note: "Smallest planet with an oversized iron core making up ~85% of its radius and a 3:2 spin–orbit resonance.",
+  },
+  Venus: {
+    type: "Terrestrial Planet",
+    accent: "#e8c98a",
+    diameter: "12,104 km",
+    mass: "4.87 × 10²⁴ kg (0.815 M⊕)",
+    gravity: "8.87 m/s² (0.90 g)",
+    temp: "+464 °C (mean surface)",
+    orbitPeriod: "224.7 days",
+    rotation: "243.0 days (retrograde)",
+    distanceLabel: "0.72 AU mean",
+    atmosphere: "96.5% CO₂, 3.5% N₂, sulfuric-acid clouds (92 bar)",
+    note: "Spins backward relative to most planets; a runaway greenhouse makes it hotter than Mercury.",
+  },
+  Earth: {
+    type: "Terrestrial Planet",
+    accent: "#5cb8ff",
+    diameter: "12,742 km",
+    mass: "5.97 × 10²⁴ kg (1.00 M⊕)",
+    gravity: "9.81 m/s² (1.00 g)",
+    temp: "+15 °C (mean surface)",
+    orbitPeriod: "365.26 days",
+    rotation: "23 h 56 m (prograde)",
+    distanceLabel: "1.00 AU mean",
+    atmosphere: "78% N₂, 21% O₂, 0.9% Ar, trace CO₂ & H₂O",
+    note: "Densest planet in the Solar System and the only known world with liquid surface oceans, plate tectonics, and life.",
+  },
+  Mars: {
+    type: "Terrestrial Planet",
+    accent: "#dc7653",
+    diameter: "6,779 km",
+    mass: "6.42 × 10²³ kg (0.107 M⊕)",
+    gravity: "3.72 m/s² (0.38 g)",
+    temp: "−65 °C (mean surface)",
+    orbitPeriod: "686.98 days (1.88 yr)",
+    rotation: "24 h 37 m (prograde)",
+    distanceLabel: "1.52 AU mean",
+    atmosphere: "95.3% CO₂, 2.7% N₂, 1.6% Ar (0.006 bar)",
+    note: "Home to Olympus Mons, the tallest volcano in the Solar System (21.9 km), and the 4,000 km Valles Marineris canyon.",
+  },
+  Jupiter: {
+    type: "Gas Giant",
+    accent: "#d8b18c",
+    diameter: "139,820 km",
+    mass: "1.90 × 10²⁷ kg (317.8 M⊕)",
+    gravity: "24.79 m/s² (2.53 g)",
+    temp: "−110 °C (cloud tops)",
+    orbitPeriod: "11.86 years",
+    rotation: "9 h 56 m (fastest spin)",
+    distanceLabel: "5.20 AU mean",
+    atmosphere: "90% H₂, 10% He, trace NH₃ & CH₄",
+    note: "More than twice as massive as all other planets combined; its Great Red Spot storm has raged for centuries.",
+  },
+  Saturn: {
+    type: "Gas Giant",
+    accent: "#e1c992",
+    diameter: "116,460 km",
+    mass: "5.68 × 10²⁶ kg (95.2 M⊕)",
+    gravity: "10.44 m/s² (1.07 g)",
+    temp: "−140 °C (cloud tops)",
+    orbitPeriod: "29.45 years",
+    rotation: "10 h 33 m (prograde)",
+    distanceLabel: "9.54 AU mean",
+    atmosphere: "96% H₂, 3.2% He, trace NH₃ & CH₄",
+    note: "Less dense than liquid water (0.69 g/cm³); its iconic rings span 282,000 km yet average only tens of metres thick.",
+  },
+  Uranus: {
+    type: "Ice Giant",
+    accent: "#7fd4e0",
+    diameter: "50,724 km",
+    mass: "8.68 × 10²⁵ kg (14.5 M⊕)",
+    gravity: "8.69 m/s² (0.89 g)",
+    temp: "−195 °C (cloud tops)",
+    orbitPeriod: "84.01 years",
+    rotation: "17 h 14 m (retrograde)",
+    distanceLabel: "19.19 AU mean",
+    atmosphere: "83% H₂, 15% He, 2.3% CH₄ (cyan tint)",
+    note: "Tilted 97.8° onto its side — its rings and major moons roll vertically around the Sun like a wheel.",
+  },
+  Neptune: {
+    type: "Ice Giant",
+    accent: "#5c84ff",
+    diameter: "49,244 km",
+    mass: "1.02 × 10²⁶ kg (17.1 M⊕)",
+    gravity: "11.15 m/s² (1.14 g)",
+    temp: "−200 °C (cloud tops)",
+    orbitPeriod: "164.8 years",
+    rotation: "16 h 06 m (prograde)",
+    distanceLabel: "30.07 AU mean",
+    atmosphere: "80% H₂, 19% He, 1.5% CH₄",
+    note: "First planet predicted by mathematics (1846); supersonic methane winds scream across its cloud tops at 2,100 km/h.",
+  },
+  Moon: {
+    parent: "Earth",
+    type: "Moon of Earth",
+    accent: "#d9e0ea",
+    diameter: "3,474 km",
+    mass: "7.34 × 10²² kg (0.012 M⊕)",
+    gravity: "1.62 m/s² (0.165 g)",
+    temp: "−173 °C to +127 °C",
+    orbitPeriod: "27.32 days",
+    rotation: "Tidally locked",
+    distanceLabel: "384,400 km from Earth",
+    atmosphere: "Trace exosphere (vacuum)",
+    note: "Formed ~4.5 billion years ago from giant-impact debris; stabilizes Earth's axial tilt and drives ocean tides.",
+  },
+  Phobos: {
+    parent: "Mars",
+    type: "Moon of Mars",
+    accent: "#b5a396",
+    diameter: "22.5 km (irregular)",
+    mass: "1.07 × 10¹⁶ kg",
+    gravity: "0.0057 m/s²",
+    temp: "−40 °C (mean)",
+    orbitPeriod: "7 h 39 m",
+    rotation: "Tidally locked",
+    distanceLabel: "9,376 km from Mars",
+    atmosphere: "None (vacuum)",
+    note: "Orbits faster than Mars rotates, rising in the west and setting in the east — spiralling inward to break up in ~50 Myr.",
+  },
+  Deimos: {
+    parent: "Mars",
+    type: "Moon of Mars",
+    accent: "#c4b6a8",
+    diameter: "12.4 km (irregular)",
+    mass: "1.48 × 10¹⁵ kg",
+    gravity: "0.0030 m/s²",
+    temp: "−40 °C (mean)",
+    orbitPeriod: "30 h 18 m",
+    rotation: "Tidally locked",
+    distanceLabel: "23,463 km from Mars",
+    atmosphere: "None (vacuum)",
+    note: "Discovered by Asaph Hall in 1877; its dusty regolith smooths older craters, giving it a softer profile than Phobos.",
+  },
+  Io: {
+    parent: "Jupiter",
+    type: "Galilean Moon of Jupiter",
+    accent: "#ebd06b",
+    diameter: "3,643 km",
+    mass: "8.93 × 10²² kg",
+    gravity: "1.80 m/s² (0.183 g)",
+    temp: "−143 °C (lava: +1,600 °C)",
+    orbitPeriod: "1.77 days",
+    rotation: "Tidally locked",
+    distanceLabel: "421,700 km from Jupiter",
+    atmosphere: "Tenuous SO₂ volcanic haze",
+    note: "Most volcanically active world in the Solar System, flexed nonstop by tidal heating in a 1:2:4 resonance with Europa and Ganymede.",
+  },
+  Europa: {
+    parent: "Jupiter",
+    type: "Galilean Moon of Jupiter",
+    accent: "#dde9f2",
+    diameter: "3,122 km",
+    mass: "4.80 × 10²² kg",
+    gravity: "1.31 m/s² (0.134 g)",
+    temp: "−171 °C (mean surface)",
+    orbitPeriod: "3.55 days",
+    rotation: "Tidally locked",
+    distanceLabel: "671,100 km from Jupiter",
+    atmosphere: "Trace O₂ exosphere",
+    note: "Cracked water-ice crust concealing a global salty subsurface ocean holding roughly twice as much liquid water as Earth.",
+  },
+  Ganymede: {
+    parent: "Jupiter",
+    type: "Galilean Moon of Jupiter",
+    accent: "#bdb2a4",
+    diameter: "5,268 km",
+    mass: "1.48 × 10²³ kg",
+    gravity: "1.43 m/s² (0.146 g)",
+    temp: "−163 °C (mean surface)",
+    orbitPeriod: "7.15 days",
+    rotation: "Tidally locked",
+    distanceLabel: "1,070,400 km from Jupiter",
+    atmosphere: "Trace O₂ exosphere",
+    note: "Largest moon in the Solar System — bigger than Mercury — and the only moon known to generate its own intrinsic magnetosphere.",
+  },
+  Callisto: {
+    parent: "Jupiter",
+    type: "Galilean Moon of Jupiter",
+    accent: "#a89d92",
+    diameter: "4,821 km",
+    mass: "1.08 × 10²³ kg",
+    gravity: "1.24 m/s² (0.126 g)",
+    temp: "−139 °C (mean surface)",
+    orbitPeriod: "16.69 days",
+    rotation: "Tidally locked",
+    distanceLabel: "1,882,700 km from Jupiter",
+    atmosphere: "Trace CO₂ / O₂ exosphere",
+    note: "Most heavily cratered body in the Solar System, preserving an ancient ~4-billion-year-old icy surface outside Jupiter's worst radiation belts.",
+  },
+  Enceladus: {
+    parent: "Saturn",
+    type: "Moon of Saturn",
+    accent: "#f0f7ff",
+    diameter: "504 km",
+    mass: "1.08 × 10²⁰ kg",
+    gravity: "0.113 m/s²",
+    temp: "−201 °C (mean surface)",
+    orbitPeriod: "1.37 days",
+    rotation: "Tidally locked",
+    distanceLabel: "238,000 km from Saturn",
+    atmosphere: "Water-vapor south-polar plumes",
+    note: "One of the brightest worlds in space; hydrothermal 'tiger stripe' geysers vent a subsurface ocean directly into Saturn's E ring.",
+  },
+  Rhea: {
+    parent: "Saturn",
+    type: "Moon of Saturn",
+    accent: "#d5dae0",
+    diameter: "1,528 km",
+    mass: "2.31 × 10²¹ kg",
+    gravity: "0.264 m/s²",
+    temp: "−190 °C (mean surface)",
+    orbitPeriod: "4.52 days",
+    rotation: "Tidally locked",
+    distanceLabel: "527,100 km from Saturn",
+    atmosphere: "Ultra-tenuous O₂ / CO₂",
+    note: "Second-largest moon of Saturn, discovered by Cassini in 1672 — composed of roughly 75% water ice and 25% silicate rock.",
+  },
+  Titan: {
+    parent: "Saturn",
+    type: "Moon of Saturn",
+    accent: "#e5b462",
+    diameter: "5,150 km",
+    mass: "1.35 × 10²³ kg",
+    gravity: "1.35 m/s² (0.138 g)",
+    temp: "−179 °C (mean surface)",
+    orbitPeriod: "15.95 days",
+    rotation: "Tidally locked",
+    distanceLabel: "1,221,900 km from Saturn",
+    atmosphere: "95% N₂, 5% CH₄ (1.45 bar golden haze)",
+    note: "Only moon with a dense atmosphere and liquid hydrocarbon rain, rivers, and seas on its icy surface (explored by ESA's Huygens lander).",
+  },
+  Iapetus: {
+    parent: "Saturn",
+    type: "Moon of Saturn",
+    accent: "#cfc5b0",
+    diameter: "1,469 km",
+    mass: "1.81 × 10²¹ kg",
+    gravity: "0.223 m/s²",
+    temp: "−163 °C to −143 °C",
+    orbitPeriod: "79.32 days",
+    rotation: "Tidally locked",
+    distanceLabel: "3,560,800 km from Saturn",
+    atmosphere: "None (vacuum)",
+    note: "Famous 'yin-yang' world with a coal-black leading hemisphere and bright snowy trailing face, circled by a 20 km-high equatorial ridge.",
+  },
+  Miranda: {
+    parent: "Uranus",
+    type: "Moon of Uranus",
+    accent: "#cddce2",
+    diameter: "472 km",
+    mass: "6.59 × 10¹⁹ kg",
+    gravity: "0.079 m/s²",
+    temp: "−213 °C (mean surface)",
+    orbitPeriod: "1.41 days",
+    rotation: "Tidally locked",
+    distanceLabel: "129,900 km from Uranus",
+    atmosphere: "None (vacuum)",
+    note: "Frankenstein-like patchwork moon featuring Verona Rupes, the tallest known cliff in the Solar System (~20 km drop).",
+  },
+  Ariel: {
+    parent: "Uranus",
+    type: "Moon of Uranus",
+    accent: "#dce8ec",
+    diameter: "1,158 km",
+    mass: "1.25 × 10²¹ kg",
+    gravity: "0.269 m/s²",
+    temp: "−213 °C (mean surface)",
+    orbitPeriod: "2.52 days",
+    rotation: "Tidally locked",
+    distanceLabel: "190,900 km from Uranus",
+    atmosphere: "None (vacuum)",
+    note: "Brightest and youngest-looking moon of Uranus, scarred by deep rift canyons resurfaced by icy cryovolcanism.",
+  },
+  Titania: {
+    parent: "Uranus",
+    type: "Moon of Uranus",
+    accent: "#cfc9c2",
+    diameter: "1,578 km",
+    mass: "3.40 × 10²¹ kg",
+    gravity: "0.379 m/s²",
+    temp: "−203 °C (mean surface)",
+    orbitPeriod: "8.71 days",
+    rotation: "Tidally locked",
+    distanceLabel: "436,300 km from Uranus",
+    atmosphere: "Trace CO₂ (seasonal)",
+    note: "Largest moon of Uranus, discovered by William Herschel in 1787 and slashed by Messina Chasmata, a 1,500 km fault canyon.",
+  },
+  Oberon: {
+    parent: "Uranus",
+    type: "Moon of Uranus",
+    accent: "#b8b0a8",
+    diameter: "1,523 km",
+    mass: "3.08 × 10²¹ kg",
+    gravity: "0.346 m/s²",
+    temp: "−198 °C (mean surface)",
+    orbitPeriod: "13.46 days",
+    rotation: "Tidally locked",
+    distanceLabel: "583,500 km from Uranus",
+    atmosphere: "None (vacuum)",
+    note: "Outermost major Uranian moon with dark crater floors and an 11 km mountain peak glimpsed on Voyager 2's 1986 flyby limb.",
+  },
+  Triton: {
+    parent: "Neptune",
+    type: "Moon of Neptune",
+    accent: "#ebd7d1",
+    diameter: "2,707 km",
+    mass: "2.14 × 10²² kg",
+    gravity: "0.779 m/s² (0.079 g)",
+    temp: "−235 °C (mean surface)",
+    orbitPeriod: "5.88 days (retrograde)",
+    rotation: "Tidally locked",
+    distanceLabel: "354,800 km from Neptune",
+    atmosphere: "Ultra-thin N₂ + CH₄ (14 μbar)",
+    note: "Largest moon of Neptune — a captured Kuiper Belt world orbiting backward with active nitrogen-ice geysers erupting 8 km high.",
+  },
+};
+
+const PLANET_MOONS_LIST = {
+  Earth: ["Moon"],
+  Mars: ["Phobos", "Deimos"],
+  Jupiter: ["Io", "Europa", "Ganymede", "Callisto"],
+  Saturn: ["Enceladus", "Rhea", "Titan", "Iapetus"],
+  Uranus: ["Miranda", "Ariel", "Titania", "Oberon"],
+  Neptune: ["Triton"],
+};
+
+function getMoonParent(name) {
+  return (name && BODY_VITALS[name] && BODY_VITALS[name].parent) || "";
+}
+
 const FOCUS_SCALES = {
   Sun: 2.0,
   Mercury: 4.5,
@@ -1311,15 +1706,104 @@ function createCometTailTexture(hexColor) {
 }
 
 let activeSolarPickables = [];
+let activeMoonPickables = [];
 let activeSolarGroup = null;
+
+function syncInfoReopenChip() {
+  if (!infoReopenChip) return;
+  const shouldShow = state.sceneId === "space" && Boolean(state.focusTarget) && state.infoCollapsed;
+  infoReopenChip.classList.toggle("visible", shouldShow);
+  infoReopenChip.classList.toggle("hud-collapsed", hud.classList.contains("hidden"));
+}
+
+function updateInfoPane() {
+  if (!infoPane) return;
+  const name = state.focusTarget;
+  const data = name ? BODY_VITALS[name] : null;
+  const showPane = Boolean(data) && state.sceneId === "space" && !state.infoCollapsed;
+  infoPane.classList.toggle("hidden", !showPane);
+  infoPane.classList.toggle("hud-collapsed", hud.classList.contains("hidden"));
+  syncInfoReopenChip();
+  if (!data) return;
+
+  infoPane.style.setProperty("--info-accent", data.accent || "#f2dfc0");
+  if (infoTitle) infoTitle.textContent = name;
+  if (infoSubtitle) infoSubtitle.textContent = data.type;
+  if (infoNote) infoNote.textContent = data.note;
+
+  if (infoGrid) {
+    const cells = [
+      ["Diameter", data.diameter, false],
+      ["Gravity", data.gravity, false],
+      ["Mass", data.mass, false],
+      ["Temperature", data.temp, false],
+      ["Orbital Period", data.orbitPeriod, false],
+      ["Rotation", data.rotation, false],
+      ["Mean Distance", data.distanceLabel, true],
+      ["Atmosphere", data.atmosphere, true],
+    ];
+    infoGrid.innerHTML = "";
+    cells.forEach(([k, v, full]) => {
+      const cell = document.createElement("div");
+      cell.className = `stat-cell${full ? " full" : ""}`;
+      const kEl = document.createElement("div");
+      kEl.className = "stat-k";
+      kEl.textContent = k;
+      const vEl = document.createElement("div");
+      vEl.className = "stat-v";
+      vEl.textContent = v;
+      cell.append(kEl, vEl);
+      infoGrid.appendChild(cell);
+    });
+  }
+
+  const parentPlanet = data.parent || "";
+  const chipHostPlanet = parentPlanet || name;
+  const moonsList = PLANET_MOONS_LIST[chipHostPlanet] || [];
+  if (infoMoonsWrap && infoMoonsChips) {
+    if (moonsList.length > 0) {
+      infoMoonsWrap.classList.remove("hidden");
+      if (infoMoonsLabel) {
+        infoMoonsLabel.textContent = parentPlanet ? `${parentPlanet} Moons` : `Notable Moons (${moonsList.length})`;
+      }
+      infoMoonsChips.innerHTML = "";
+      moonsList.forEach((mName) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `moon-chip${mName === name ? " active" : ""}`;
+        chip.textContent = mName;
+        chip.addEventListener("click", () => setFocusTarget(mName));
+        infoMoonsChips.appendChild(chip);
+      });
+    } else {
+      infoMoonsWrap.classList.add("hidden");
+    }
+  }
+
+  if (infoBackBtn) {
+    if (parentPlanet) {
+      infoBackBtn.classList.remove("hidden");
+      infoBackBtn.textContent = `← Back to ${parentPlanet}`;
+      infoBackBtn.dataset.parent = parentPlanet;
+    } else {
+      infoBackBtn.classList.add("hidden");
+      infoBackBtn.dataset.parent = "";
+    }
+  }
+}
 
 function setFocusTarget(name) {
   const next = name && FOCUS_TARGETS.includes(name) ? name : "";
   state.focusTarget = next;
+  if (next) state.infoCollapsed = false;
   if (focusSelect) focusSelect.value = next;
-  if (focusHud) {
-    focusHud.classList.toggle("hidden", !next || state.sceneId !== "space");
-  }
+  updateInfoPane();
+}
+
+function stepBackFocus() {
+  if (!state.focusTarget) return;
+  const parent = getMoonParent(state.focusTarget);
+  setFocusTarget(parent || "");
 }
 
 const texLoader = new THREE.TextureLoader();
@@ -1472,10 +1956,12 @@ function buildSolarSystem(w) {
   const refT = (getJulianDate(state.simTimeMs) - 2451545.0) / 36525.0;
   const planetNodes = [];
   const moonNodes = [];
+  const moonNodeMap = {};
   const moonOrbitControls = {};
   let moonMesh = null;
   let earthPivot = null;
   let earthCloudsMesh = null;
+  let titanCloudsMesh = null;
 
   PLANET_ELEMENTS.forEach((el) => {
     // Exact elliptical orbit line (128 samples via Kepler solver)
@@ -1657,8 +2143,29 @@ function buildSolarSystem(w) {
       pivot.add(earthMoonOrbitsGroup);
       moonOrbitControls.Earth = { group: earthMoonOrbitsGroup, mat: earthMoonOrbitMat, count: 1 };
 
-      const earthMoonLabelEl = createObservatoryLabel("Moon", { color: "#d9e0ea", kind: "moon" });
-      moonNodes.push({ parentName: "Earth", mesh: moonMesh, radius: 0.024, spec: null, labelEl: earthMoonLabelEl });
+      const earthMoonLabelEl = createObservatoryLabel("Moon", { color: "#d9e0ea", kind: "moon", focusName: "Moon" });
+      const earthMoonHit = new THREE.Mesh(
+        new THREE.SphereGeometry(Math.max(0.036, 0.024 * 2.5), 12, 10),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      earthMoonHit.userData.focusName = "Moon";
+      earthMoonHit.userData.parentPlanet = "Earth";
+      moonMesh.add(earthMoonHit);
+      activeMoonPickables.push(earthMoonHit);
+
+      const eMoonNode = {
+        name: "Moon",
+        parentName: "Earth",
+        mesh: moonMesh,
+        radius: 0.024,
+        tiltDeg: 0,
+        distKm: "384,400 km",
+        periodDays: 27.32,
+        spec: null,
+        labelEl: earthMoonLabelEl,
+      };
+      moonNodes.push(eMoonNode);
+      moonNodeMap.Moon = eMoonNode;
     }
 
     // Major known moons for Mars, Jupiter, Saturn, Uranus, and Neptune
@@ -1679,20 +2186,49 @@ function buildSolarSystem(w) {
         mOrbitsGroup.add(buildMoonOrbitRing(m.dist, m.incDeg, mOrbitMat));
         const mMat = new THREE.MeshStandardMaterial({
           map: createMoonTexture(m.type, m.color),
-          roughness: m.type === "ice" || m.type === "europa" ? 0.55 : 0.88,
+          roughness: m.type === "ice" || m.type === "europa" ? 0.52 : 0.86,
           metalness: 0.04,
           emissive: m.color,
           emissiveIntensity: 0.04,
         });
-        const mMesh = new THREE.Mesh(new THREE.SphereGeometry(m.radius, 24, 18), mMat);
+        const mMesh = new THREE.Mesh(new THREE.SphereGeometry(m.radius, 36, 24), mMat);
         if (m.scale) mMesh.scale.set(m.scale[0], m.scale[1], m.scale[2]);
+
+        // Load real NASA / JPL / USGS / Cassini / Voyager / Viking surface imagery
+        if (MOON_TEXTURE_PATHS[m.name]) {
+          loadLocalTexture(MOON_TEXTURE_PATHS[m.name], true, (tex) => {
+            if (mMat.map) mMat.map.dispose();
+            mMat.map = tex;
+            mMat.emissiveIntensity = 0.015;
+            mMat.needsUpdate = true;
+          });
+        }
+
         if (m.hasAtmo) {
+          // Real Cassini haze/cloud layer letting Titan's surface subtly peek through
+          if (m.name === "Titan") {
+            const tCloudMat = new THREE.MeshStandardMaterial({
+              transparent: true,
+              opacity: 0.0,
+              depthWrite: false,
+              roughness: 0.9,
+              metalness: 0.0,
+              color: 0xffc66e,
+            });
+            titanCloudsMesh = new THREE.Mesh(new THREE.SphereGeometry(m.radius * 1.045, 32, 22), tCloudMat);
+            mMesh.add(titanCloudsMesh);
+            loadLocalTexture("./textures/moons/titan_clouds.jpg", true, (tex) => {
+              tCloudMat.map = tex;
+              tCloudMat.opacity = 0.46;
+              tCloudMat.needsUpdate = true;
+            });
+          }
           const halo = new THREE.Mesh(
-            new THREE.SphereGeometry(m.radius * 1.18, 20, 14),
+            new THREE.SphereGeometry(m.radius * 1.16, 22, 16),
             new THREE.MeshBasicMaterial({
               color: 0xffb84d,
               transparent: true,
-              opacity: 0.22,
+              opacity: 0.20,
               blending: THREE.AdditiveBlending,
               side: THREE.BackSide,
               depthWrite: false,
@@ -1700,10 +2236,34 @@ function buildSolarSystem(w) {
           );
           mMesh.add(halo);
         }
+
+        const mHit = new THREE.Mesh(
+          new THREE.SphereGeometry(Math.max(0.032, m.radius * 2.6), 12, 10),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        mHit.userData.focusName = m.name;
+        mHit.userData.parentPlanet = el.name;
+        mMesh.add(mHit);
+        activeMoonPickables.push(mHit);
+
         tiltGroup.add(mMesh);
 
-        const mLabelEl = createObservatoryLabel(m.name, { color: m.color, kind: "moon" });
-        moonNodes.push({ parentName: el.name, mesh: mMesh, radius: m.radius, spec: m, labelEl: mLabelEl });
+        const mLabelEl = createObservatoryLabel(m.name, { color: m.color, kind: "moon", focusName: m.name });
+        const mVital = BODY_VITALS[m.name] || {};
+        const distKm = mVital.distanceLabel ? mVital.distanceLabel.replace(/\s+from\s+.+$/i, "") : "";
+        const mNode = {
+          name: m.name,
+          parentName: el.name,
+          mesh: mMesh,
+          radius: m.radius,
+          tiltDeg: el.tiltDeg,
+          distKm,
+          periodDays: m.periodDays,
+          spec: m,
+          labelEl: mLabelEl,
+        };
+        moonNodes.push(mNode);
+        moonNodeMap[m.name] = mNode;
       });
     }
 
@@ -1840,6 +2400,7 @@ function buildSolarSystem(w) {
   let lastHudUpdate = 0;
   const focusGoalPos = defaultPos.clone();
   const focusLocal = new THREE.Vector3();
+  const zAxisVec = new THREE.Vector3(0, 0, 1);
   const projCenter = new THREE.Vector3();
   const projTop = new THREE.Vector3();
   const worldPosTmp = new THREE.Vector3();
@@ -1898,18 +2459,26 @@ function buildSolarSystem(w) {
     if (earthCloudsMesh) {
       earthCloudsMesh.rotation.y = t * 0.54;
     }
+    if (titanCloudsMesh) {
+      titanCloudsMesh.rotation.y = t * 0.14;
+    }
 
     // Update major planetary moons around their parent planet (tidally locked)
-    moonNodes.forEach(({ mesh, spec }) => {
-      if (!spec) return;
-      const angle = (spec.phaseDeg + (360.0 / spec.periodDays) * dJ2000) * DEG;
-      const inc = spec.incDeg * DEG;
-      mesh.position.set(
-        spec.dist * Math.cos(angle),
-        spec.dist * Math.sin(angle) * Math.sin(inc),
-        -spec.dist * Math.sin(angle) * Math.cos(inc)
+    moonNodes.forEach((mn) => {
+      if (!mn.spec) {
+        mn.curAngleDeg = (((218.316 + 13.176396 * dJ2000) % 360) + 360) % 360;
+        return;
+      }
+      const rawDeg = mn.spec.phaseDeg + (360.0 / mn.spec.periodDays) * dJ2000;
+      const angle = rawDeg * DEG;
+      const inc = mn.spec.incDeg * DEG;
+      mn.curAngleDeg = ((rawDeg % 360) + 360) % 360;
+      mn.mesh.position.set(
+        mn.spec.dist * Math.cos(angle),
+        mn.spec.dist * Math.sin(angle) * Math.sin(inc),
+        -mn.spec.dist * Math.sin(angle) * Math.cos(inc)
       );
-      mesh.rotation.y = angle;
+      mn.mesh.rotation.y = angle;
     });
 
     // Update comets + dynamic sun-opposed ion/dust tails
@@ -1944,7 +2513,7 @@ function buildSolarSystem(w) {
   cometsGroup.visible = state.showComets;
   cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
   if (solarDateVal) solarDateVal.textContent = formatUtcTimestamp(state.simTimeMs);
-  if (focusHud) focusHud.classList.toggle("hidden", !state.focusTarget);
+  updateInfoPane();
 
   return {
     scene: sc,
@@ -1963,18 +2532,43 @@ function buildSolarSystem(w) {
       cometsGroup.visible = state.showComets;
       cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
 
-      // Smoothly fade moon orbit rings in ONLY when zoomed into that parent planet
+      const focusedMoonNode = state.focusTarget ? moonNodeMap[state.focusTarget] : null;
+      const activeParentPlanet = focusedMoonNode ? focusedMoonNode.parentName : state.focusTarget;
+
+      // Smoothly fade moon orbit rings in when zoomed into a planet or one of its moons
       const orbitFade = 1 - Math.exp(-dt * 5.0);
       Object.keys(moonOrbitControls).forEach((pName) => {
         const ctrl = moonOrbitControls[pName];
-        const targetOp = state.focusTarget === pName && state.showOrbits ? 0.34 : 0.0;
+        const targetOp =
+          activeParentPlanet === pName && state.showOrbits
+            ? (focusedMoonNode ? 0.20 : 0.34)
+            : 0.0;
         ctrl.mat.opacity += (targetOp - ctrl.mat.opacity) * orbitFade;
         ctrl.group.visible = ctrl.mat.opacity > 0.005;
       });
 
-      // Smooth click-to-zoom lerp onto focused planet or back to full Solar System
+      // Smooth click-to-zoom lerp onto Sun, planet, moon, or back to full Solar System
       let goalScale = defaultScale;
-      if (state.focusTarget && (state.focusTarget === "Sun" || planetPosMap[state.focusTarget])) {
+      if (focusedMoonNode && planetPosMap[focusedMoonNode.parentName]) {
+        goalScale = Math.min(24, Math.max(9.5, 0.23 / focusedMoonNode.radius));
+        if (focusedMoonNode.parentName === "Earth" && earthPivot) {
+          focusLocal.copy(earthPivot.position).add(focusedMoonNode.mesh.position);
+        } else {
+          const pv = planetPosMap[focusedMoonNode.parentName].vis;
+          focusLocal
+            .copy(focusedMoonNode.mesh.position)
+            .applyAxisAngle(zAxisVec, focusedMoonNode.tiltDeg * DEG)
+            .add({ x: pv.x, y: pv.y, z: pv.z });
+        }
+        const cosX = Math.cos(solarTiltX);
+        const sinX = Math.sin(solarTiltX);
+        const sx = focusLocal.x * goalScale;
+        const sy = focusLocal.y * goalScale;
+        const sz = focusLocal.z * goalScale;
+        const ry = sy * cosX - sz * sinX;
+        const rz = sy * sinX + sz * cosX;
+        focusGoalPos.set(-sx, -ry, -1.35 - rz);
+      } else if (state.focusTarget && (state.focusTarget === "Sun" || planetPosMap[state.focusTarget])) {
         goalScale = FOCUS_SCALES[state.focusTarget] || 2.6;
         if (state.focusTarget === "Sun") {
           focusLocal.set(0, 0, 0);
@@ -2018,32 +2612,30 @@ function buildSolarSystem(w) {
         projectLabel(cLabelEl, worldPosTmp, 0.06 * curScale, 6, state.showLabels && state.showComets, false);
       });
 
-      moonNodes.forEach(({ parentName, mesh, radius, labelEl }) => {
-        const showMoon = state.showLabels && state.focusTarget === parentName;
+      moonNodes.forEach((mn) => {
+        const showMoon = state.showLabels && activeParentPlanet === mn.parentName;
         if (showMoon) {
-          mesh.getWorldPosition(worldPosTmp);
-          projectLabel(labelEl, worldPosTmp, radius * curScale, 5, true, false);
+          const isFocused = state.focusTarget === mn.name;
+          mn.mesh.getWorldPosition(worldPosTmp);
+          projectLabel(mn.labelEl, worldPosTmp, mn.radius * curScale, isFocused ? 10 : 5, true, isFocused);
         } else {
-          labelEl.classList.remove("visible", "is-focused");
+          mn.labelEl.classList.remove("visible", "is-focused");
         }
       });
 
       if (t - lastHudUpdate > 0.15) {
         if (solarDateVal) solarDateVal.textContent = formatUtcTimestamp(state.simTimeMs);
-        if (focusHud && state.focusTarget) {
-          focusHud.classList.remove("hidden");
-          if (state.focusTarget === "Sun") {
-            if (focusTitle) focusTitle.textContent = "Sun";
-            if (focusStats) focusStats.textContent = "G2V Star · 0.000 AU · Live Solar Center";
+        if (infoLive && state.focusTarget) {
+          if (focusedMoonNode) {
+            const angDeg = focusedMoonNode.curAngleDeg || 0;
+            const dirLabel = focusedMoonNode.periodDays < 0 ? "Retrograde" : "Prograde";
+            infoLive.textContent = `${focusedMoonNode.distKm} from ${focusedMoonNode.parentName} · orbital angle ${angDeg.toFixed(1)}° · ${dirLabel}`;
+          } else if (state.focusTarget === "Sun") {
+            infoLive.textContent = "G2V Star · 0.000 AU · Live Solar Center";
           } else if (planetPosMap[state.focusTarget]) {
             const { el, posAU } = planetPosMap[state.focusTarget];
             const lon = ((Math.atan2(posAU.yEcl, posAU.xEcl) * 180 / Math.PI) + 360) % 360;
-            const mCount = moonOrbitControls[el.name] ? moonOrbitControls[el.name].count : 0;
-            const mSuffix = mCount > 0 ? ` · ${mCount} ${mCount === 1 ? "moon" : "moons"}` : "";
-            if (focusTitle) focusTitle.textContent = el.name;
-            if (focusStats) {
-              focusStats.textContent = `${posAU.rAU.toFixed(3)} AU · lon ${lon.toFixed(1)}° · tilt ${el.tiltDeg.toFixed(1)}°${mSuffix}`;
-            }
+            infoLive.textContent = `${posAU.rAU.toFixed(3)} AU from Sun · lon ${lon.toFixed(1)}° · tilt ${el.tiltDeg.toFixed(1)}°`;
           }
         }
         lastHudUpdate = t;
@@ -2158,8 +2750,9 @@ function loadScene(sceneId) {
   state.sceneId = sceneId;
   sceneButtons.forEach((b) => b.classList.toggle("active", b.dataset.scene === sceneId));
   if (solarControls) solarControls.classList.toggle("hidden", sceneId !== "space");
-  if (focusHud) focusHud.classList.toggle("hidden", sceneId !== "space" || !state.focusTarget);
+  updateInfoPane();
   activeSolarPickables = [];
+  activeMoonPickables = [];
   activeSolarGroup = null;
   if (currentScene) disposeScene(currentScene);
   clearObservatoryLabels();
@@ -2530,8 +3123,33 @@ if (focusSelect) {
   focusSelect.addEventListener("change", () => { setFocusTarget(focusSelect.value); });
 }
 
-if (focusResetBtn) {
-  focusResetBtn.addEventListener("click", () => { setFocusTarget(""); });
+if (hudCloseBtn) {
+  hudCloseBtn.addEventListener("click", () => toggleHud(false));
+}
+
+if (infoHideBtn) {
+  infoHideBtn.addEventListener("click", () => {
+    state.infoCollapsed = true;
+    updateInfoPane();
+  });
+}
+
+if (infoReopenChip) {
+  infoReopenChip.addEventListener("click", () => {
+    state.infoCollapsed = false;
+    updateInfoPane();
+  });
+}
+
+if (infoBackBtn) {
+  infoBackBtn.addEventListener("click", () => {
+    const p = infoBackBtn.dataset.parent || "";
+    setFocusTarget(p);
+  });
+}
+
+if (infoResetBtn) {
+  infoResetBtn.addEventListener("click", () => { setFocusTarget(""); });
 }
 
 if (bridgeCheck) {
@@ -2554,11 +3172,25 @@ canvas.addEventListener("click", (e) => {
   clickNDC.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
   clickNDC.y = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
   raycaster.setFromCamera(clickNDC, camera);
+
+  // When zoomed into a planet or one of its moons, check its moons first for smooth 2-level zoom
+  const activeParent = getMoonParent(state.focusTarget) || state.focusTarget;
+  if (activeParent && activeMoonPickables.length > 0) {
+    const scopedMoons = activeMoonPickables.filter((m) => m.userData.parentPlanet === activeParent);
+    if (scopedMoons.length > 0) {
+      const mHits = raycaster.intersectObjects(scopedMoons, false);
+      if (mHits.length > 0 && mHits[0].object.userData.focusName) {
+        setFocusTarget(mHits[0].object.userData.focusName);
+        return;
+      }
+    }
+  }
+
   const hits = raycaster.intersectObjects(activeSolarPickables, false);
   if (hits.length > 0 && hits[0].object.userData.focusName) {
     setFocusTarget(hits[0].object.userData.focusName);
   } else {
-    setFocusTarget("");
+    stepBackFocus();
   }
 });
 
@@ -2569,17 +3201,22 @@ window.addEventListener("mousemove", (e) => {
 
 const urlParams = new URLSearchParams(window.location.search);
 let isWallpaperMode = urlParams.get("wallpaper") === "1" || urlParams.get("hud") === "0";
+let wallpaperModeInitialized = false;
 
 function toggleHud(forceVisible) {
   const isHidden = forceVisible !== undefined ? !forceVisible : !hud.classList.contains("hidden");
   hud.classList.toggle("hidden", isHidden);
-  // Keep the floating HUD chip hidden in wallpaper mode so the desktop stays clean (H still toggles HUD)
-  hudShowBtn.classList.toggle("visible", isHidden && !isWallpaperMode);
+  // Always keep the compact HUD chip accessible (whisper-subtle in wallpaper mode) so mouse clicks always work
+  hudShowBtn.classList.toggle("visible", isHidden);
+  if (infoPane) infoPane.classList.toggle("hud-collapsed", isHidden);
+  syncInfoReopenChip();
 }
 
 function enableWallpaperMode() {
-  if (isWallpaperMode && hud.classList.contains("hidden") && !state.showPreview) return;
   isWallpaperMode = true;
+  document.body.classList.add("wallpaper-mode");
+  if (wallpaperModeInitialized) return;
+  wallpaperModeInitialized = true;
   state.showPreview = false;
   previewCheck.checked = false;
   updatePreviewVisibility();
@@ -2643,8 +3280,14 @@ function toggleFullscreen() {
 window.addEventListener("keydown", (e) => {
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
   if (e.code === "Space") { e.preventDefault(); recenter(); }
-  else if (e.code === "Escape") { setFocusTarget(""); }
+  else if (e.code === "Escape") { stepBackFocus(); }
   else if (e.key === "h" || e.key === "H") toggleHud();
+  else if (e.key === "i" || e.key === "I") {
+    if (state.focusTarget) {
+      state.infoCollapsed = !state.infoCollapsed;
+      updateInfoPane();
+    }
+  }
   else if (e.key === "f" || e.key === "F") toggleFullscreen();
   else if (e.key === "1") loadScene("holo");
   else if (e.key === "2") loadScene("targets");
@@ -2796,6 +3439,8 @@ window.livelyPropertyListener = function (name, val) {
   } else if (name === "showComets") {
     state.showComets = Boolean(val);
     if (cometsCheck) cometsCheck.checked = state.showComets;
+  } else if (name === "showHud") {
+    toggleHud(Boolean(val));
   } else if (name === "useWebcamBridge") {
     state.useWebcamBridge = Boolean(val);
     if (bridgeCheck) bridgeCheck.checked = state.useWebcamBridge;
