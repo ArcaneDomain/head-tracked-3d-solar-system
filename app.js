@@ -1871,7 +1871,7 @@ function buildSolarSystem(w) {
   sc.background = new THREE.Color(0x020309);
 
   // Subtle ambient so shadowed night sides remain softly visible
-  sc.add(new THREE.AmbientLight(0x2d3a58, 0.44));
+  sc.add(new THREE.AmbientLight(0x465578, 0.65));
 
   // Real 360° Milky Way panoramic sky dome behind the 3D parallax starfield
   const skyMat = new THREE.MeshBasicMaterial({
@@ -1951,7 +1951,7 @@ function buildSolarSystem(w) {
   glowSprite.scale.set(1.42, 1.42, 1);
   solarGroup.add(glowSprite);
 
-  const sunLight = new THREE.PointLight(0xfff5e0, 26, 28, 0.45);
+  const sunLight = new THREE.PointLight(0xfff5e0, 11.5, 0, 0);
   sunLight.position.set(0, 0, 0);
   solarGroup.add(sunLight);
 
