@@ -13,7 +13,7 @@ Move your head left, right, up, down, or closer to peek behind planets, around S
 - **True Off-Axis Perspective Projection** — The screen plane sits locked at `z = 0`; the asymmetric camera frustum updates every frame so planets recede deep inside your monitor while foreground objects float *in front of the glass*.
 - **Live Real-Time JPL J2000 Orbits & Sidereal Rotations (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)**, plus physically accurate **relative sidereal rotation rates** (GMST-locked Earth, retrograde Venus & Uranus, 9h 55m Jupiter) tied to simulation time.
 - **17 Iconic Solar System Moons (Real Spacecraft Imagery)** — Earth's **Moon** (LRO + bump map), Mars's **Phobos & Deimos**, Jupiter's 4 **Galilean moons** (**Io, Europa, Ganymede, Callisto** in real 1:2:4 Laplace resonance), Saturn's **Enceladus, Rhea, Titan** *(Cassini surface map beneath super-rotating golden clouds + haze halo)*, **Hyperion** *(non-tidally-locked chaotic tumbler!)*, & **Iapetus**, Uranus's vertical-plane **Miranda, Ariel, Titania & Oberon**, and Neptune's retrograde **Triton** — orbit rings and mini labels fade in when zoomed into a planet, and **clicking any moon zooms right up to it** with its parent planet looming behind.
-- **Full Solar System Guided Tour (`T`)** — Hands-free museum-grade flythrough across all **27 stops** (Sun, 8 planets, and 17 moons — or toggle **Include Moons** off for a 10-stop planet tour) with gentle turntable rotation, progress bar, `Prev` / `Pause` / `Next` / `End` controls right inside both the HUD and the slide-out Info Pane, plus a **Guided Solar System Tour** toggle in Lively Customize (`?tour=1` supported for web embeds).
+- **Full Solar System Guided Tour (`T`) with Soundtrack & Narration** — Hands-free museum-grade flythrough across all **27 stops** (Sun, 8 planets, and 17 moons — or toggle **Include Moons** off for a 10-stop planet tour) with the seamless looped ambient soundtrack ***"Cosmic Emptiness"*** (automatic voiceover ducking), **27 custom ElevenLabs narration clips** (narration-synced stop timing), gentle turntable rotation, progress bar, and `Music` / `Narration` / `Mute` (`M`) / volume controls in both the HUD and the slide-out Info Pane (`?tour=1` supported for web embeds).
 - **Classic Observatory Vector Labels** — Crisp 3D-projected HTML/DOM astronomical typography (`Cinzel` with classic serif fallback), fine hairline stems, and clickable planet/moon/Sun names that stay razor-sharp at every zoom level.
 - **Slide-Out Vital Statistics Dossier** — Clicking any planet, moon, or the Sun smoothly slides out a Classic Observatory info pane right alongside the HUD with diameter, gravity, mass, temperature, orbital/rotation period, distance, atmosphere, discovery notes, quick-jump moon chips, and `← Back` / `× Full System` navigation (`I` toggles the dossier; `☰ HUD` in the top-left corner opens/closes controls cleanly on desktop).
 - **Real NASA / Spacecraft Surface Textures** — Includes local mission maps (SDO, MESSENGER, Magellan, Blue Marble, LRO, Viking/MRO, Cassini, Voyager 2):
@@ -78,7 +78,7 @@ python -m venv .venv
 | **Click any planet, moon, or Sun** | Two-level zoom (System → Planet → Moon) with slide-out vital stats |
 | **Drag while zoomed in** | Smooth 360° surface inspection (dark/far side, poles) |
 | **`Esc`** or click empty space | Step back one level (Moon → Planet → Full Solar System) |
-| **`T`** / **`←`** / **`→`** | Start/pause **Guided Tour** and step between stops |
+| **`T`** / **`←`** / **`→`** / **`M`** | Start/pause **Guided Tour**, step stops, and mute/unmute audio |
 | **`I`** | Collapse / reopen the vital-statistics info pane |
 | **`☰ HUD`** / **`H`** | Show / hide the HUD controls (subtle corner tab in Lively Wallpaper) |
 | **`1` – `4`** | Switch scenes (`Holo Room`, `Target Box`, `Solar System`, `Obsidian`) |
@@ -99,4 +99,5 @@ All webcam processing happens **100% locally on your own device** (either in-bro
 - **3D Engine:** [Three.js](https://threejs.org/) (MIT, bundled locally in `vendor/three.module.js`).
 - **In-Browser Tracking:** [MediaPipe Tasks Vision](https://developers.google.com/mediapipe) (Apache 2.0).
 - **Orbital Math:** JPL / E.M. Standish J2000 Keplerian Elements (1800–2050 AD).
+- **Guided Tour Audio:** Soundtrack *"Cosmic Emptiness"* by Arcane Domain; 27-stop observatory narration generated via [ElevenLabs](https://elevenlabs.io/) — see [`CREDITS.txt`](CREDITS.txt).
 - **License:** [MIT](LICENSE) © 2026 Arcane Domain.

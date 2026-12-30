@@ -64,6 +64,11 @@
     "value": false,
     "text": "Guided Solar System Tour"
   },
+  "tourAudio": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Guided Tour Audio (Music & Voice)"
+  },
   "useWebcamBridge": {
     "type": "checkbox",
     "value": true,

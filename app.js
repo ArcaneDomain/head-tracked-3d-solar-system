@@ -81,6 +81,10 @@ const infoTourPrevBtn = document.getElementById("infoTourPrevBtn");
 const infoTourPauseBtn = document.getElementById("infoTourPauseBtn");
 const infoTourNextBtn = document.getElementById("infoTourNextBtn");
 const infoTourStopBtn = document.getElementById("infoTourStopBtn");
+const tourMusicCheck = document.getElementById("tourMusicCheck");
+const tourVoiceCheck = document.getElementById("tourVoiceCheck");
+const tourVolSlider = document.getElementById("tourVolSlider");
+const infoTourMuteBtn = document.getElementById("infoTourMuteBtn");
 const statusBadge = document.getElementById("statusBadge");
 const statusText = document.getElementById("statusText");
 const statusNote = document.getElementById("statusNote");
@@ -257,6 +261,10 @@ const state = {
   tourActive: false,
   tourPaused: false,
   tourIncludeMoons: true,
+  tourMusicEnabled: true,
+  tourVoiceEnabled: true,
+  tourMuted: false,
+  tourVolume: 0.80,
   tourIndex: 0,
   tourElapsed: 0,
   inspectYaw: 0,
@@ -1864,6 +1872,129 @@ const FULL_TOUR_STOPS = [
   { target: "Triton", durationSec: 8.0, isMoon: true },
 ];
 
+const TOUR_AUDIO_SLUGS = {
+  "": "overview",
+  Sun: "sun",
+  Mercury: "mercury",
+  Venus: "venus",
+  Earth: "earth",
+  Moon: "moon",
+  Mars: "mars",
+  Phobos: "phobos",
+  Deimos: "deimos",
+  Jupiter: "jupiter",
+  Io: "io",
+  Europa: "europa",
+  Ganymede: "ganymede",
+  Callisto: "callisto",
+  Saturn: "saturn",
+  Enceladus: "enceladus",
+  Rhea: "rhea",
+  Titan: "titan",
+  Hyperion: "hyperion",
+  Iapetus: "iapetus",
+  Uranus: "uranus",
+  Miranda: "miranda",
+  Ariel: "ariel",
+  Titania: "titania",
+  Oberon: "oberon",
+  Neptune: "neptune",
+  Triton: "triton",
+};
+
+const tourMusicAudio = new Audio("./audio/tour/soundtrack.mp3");
+tourMusicAudio.loop = true;
+tourMusicAudio.preload = "auto";
+tourMusicAudio.volume = 0;
+
+const tourVoiceAudio = new Audio();
+tourVoiceAudio.preload = "auto";
+tourVoiceAudio.volume = 0.8;
+
+let musicCurrentGain = 0;
+let voiceSpeaking = false;
+let voicePlayTimer = null;
+let voiceStartedForStop = false;
+let currentStopDuration = 6.0;
+let tourVoiceToken = 0;
+
+tourVoiceAudio.addEventListener("ended", () => {
+  voiceSpeaking = false;
+});
+tourVoiceAudio.addEventListener("error", () => {
+  voiceSpeaking = false;
+});
+tourVoiceAudio.addEventListener("loadedmetadata", () => {
+  if (!state.tourActive) return;
+  const stops = getActiveTourStops();
+  const curStop = stops[state.tourIndex];
+  const baseDur = curStop ? curStop.durationSec : 6.0;
+  if (Number.isFinite(tourVoiceAudio.duration) && tourVoiceAudio.duration > 0) {
+    currentStopDuration = Math.max(baseDur, 0.55 + tourVoiceAudio.duration + 1.6);
+  }
+});
+
+function clearVoiceTimer() {
+  if (voicePlayTimer !== null) {
+    clearTimeout(voicePlayTimer);
+    voicePlayTimer = null;
+  }
+}
+
+function stopTourVoice() {
+  tourVoiceToken++;
+  clearVoiceTimer();
+  voiceSpeaking = false;
+  voiceStartedForStop = false;
+  try {
+    tourVoiceAudio.pause();
+    tourVoiceAudio.currentTime = 0;
+  } catch {}
+}
+
+function scheduleTourVoice(targetName) {
+  stopTourVoice();
+  const slug = Object.prototype.hasOwnProperty.call(TOUR_AUDIO_SLUGS, targetName)
+    ? TOUR_AUDIO_SLUGS[targetName]
+    : "";
+  if (!slug || !state.tourVoiceEnabled || state.tourMuted || !state.tourActive) return;
+
+  const token = tourVoiceToken;
+  tourVoiceAudio.src = `./audio/tour/${slug}.mp3`;
+  tourVoiceAudio.load();
+  tourVoiceAudio.volume = state.tourVolume;
+
+  voicePlayTimer = setTimeout(() => {
+    voicePlayTimer = null;
+    if (token !== tourVoiceToken || !state.tourActive || state.tourPaused || !state.tourVoiceEnabled || state.tourMuted) {
+      return;
+    }
+    voiceStartedForStop = true;
+    voiceSpeaking = true;
+    tourVoiceAudio.volume = state.tourVolume;
+    tourVoiceAudio.play().catch(() => {
+      voiceSpeaking = false;
+    });
+  }, 550);
+}
+
+function ensureTourMusicPlaying() {
+  if (!state.tourActive || state.tourPaused || !state.tourMusicEnabled || state.tourMuted) return;
+  if (tourMusicAudio.paused) {
+    tourMusicAudio.play().catch(() => {});
+  }
+}
+
+function syncTourMuteUI() {
+  if (infoTourMuteBtn) {
+    infoTourMuteBtn.classList.toggle("muted", state.tourMuted);
+    infoTourMuteBtn.textContent = state.tourMuted ? "🔇" : "🔊";
+  }
+  if (tourMusicCheck) tourMusicCheck.checked = state.tourMusicEnabled;
+  if (tourVoiceCheck) tourVoiceCheck.checked = state.tourVoiceEnabled;
+  if (tourVolSlider) tourVolSlider.value = String(state.tourVolume);
+}
+
 function getActiveTourStops() {
   return state.tourIncludeMoons
     ? FULL_TOUR_STOPS
@@ -1874,8 +2005,9 @@ function syncTourUI() {
   const stops = getActiveTourStops();
   const safeIdx = Math.max(0, Math.min(stops.length - 1, state.tourIndex));
   const curStop = stops[safeIdx] || stops[0];
-  const pct = state.tourActive && curStop
-    ? Math.max(0, Math.min(100, (state.tourElapsed / curStop.durationSec) * 100))
+  const dur = state.tourActive ? currentStopDuration : (curStop ? curStop.durationSec : 6.0);
+  const pct = state.tourActive && dur > 0
+    ? Math.max(0, Math.min(100, (state.tourElapsed / dur) * 100))
     : 0;
 
   if (tourToggleBtn) {
@@ -1899,15 +2031,20 @@ function syncTourUI() {
   if (infoTourCounter) infoTourCounter.textContent = `${safeIdx + 1} / ${stops.length}`;
   if (infoTourProgressFill) infoTourProgressFill.style.width = `${pct.toFixed(1)}%`;
   if (infoTourPauseBtn) infoTourPauseBtn.textContent = state.tourPaused ? "▶ Resume" : "❚❚ Pause";
+  syncTourMuteUI();
 }
 
 function applyTourStop(index) {
   const stops = getActiveTourStops();
   if (!stops.length) return;
   const wrapped = ((index % stops.length) + stops.length) % stops.length;
+  const stop = stops[wrapped];
   state.tourIndex = wrapped;
   state.tourElapsed = 0;
-  setFocusTarget(stops[wrapped].target, { fromTour: true });
+  currentStopDuration = stop.durationSec;
+  setFocusTarget(stop.target, { fromTour: true });
+  scheduleTourVoice(stop.target);
+  ensureTourMusicPlaying();
   syncTourUI();
 }
 
@@ -1923,6 +2060,7 @@ function startGuidedTour(startIdx = null) {
     // If starting from Full System overview, dive straight into the Sun so feedback is immediate
     idx = state.focusTarget === "" ? Math.min(1, stops.length - 1) : (match >= 0 ? match : 1);
   }
+  ensureTourMusicPlaying();
   applyTourStop(idx);
 }
 
@@ -1931,6 +2069,24 @@ function toggleGuidedTour() {
     startGuidedTour();
   } else {
     state.tourPaused = !state.tourPaused;
+    if (state.tourPaused) {
+      clearVoiceTimer();
+      try { tourVoiceAudio.pause(); } catch {}
+      try { tourMusicAudio.pause(); } catch {}
+      voiceSpeaking = false;
+    } else {
+      ensureTourMusicPlaying();
+      if (state.tourVoiceEnabled && !state.tourMuted) {
+        if (voiceStartedForStop && !tourVoiceAudio.ended && tourVoiceAudio.currentTime > 0) {
+          voiceSpeaking = true;
+          tourVoiceAudio.play().catch(() => { voiceSpeaking = false; });
+        } else if (!voiceStartedForStop && state.tourElapsed < 1.5) {
+          const stops = getActiveTourStops();
+          const curStop = stops[state.tourIndex];
+          if (curStop) scheduleTourVoice(curStop.target);
+        }
+      }
+    }
     syncTourUI();
   }
 }
@@ -1941,6 +2097,7 @@ function stopGuidedTour() {
   state.tourElapsed = 0;
   state.inspectTargetYaw = 0;
   state.inspectTargetPitch = 0;
+  stopTourVoice();
   syncTourUI();
 }
 
@@ -2748,6 +2905,21 @@ function buildSolarSystem(w) {
       applyPositions(state.simTimeMs, dt);
       orbitLinesGroup.visible = state.showOrbits;
 
+      // Smooth soundtrack fade & automatic voiceover ducking
+      const targetMusicGain =
+        state.tourActive && !state.tourPaused && state.tourMusicEnabled && !state.tourMuted
+          ? (voiceSpeaking ? 0.16 : 0.48) * state.tourVolume
+          : 0.0;
+      const gainRate = targetMusicGain < musicCurrentGain ? 6.0 : 2.2;
+      musicCurrentGain += (targetMusicGain - musicCurrentGain) * (1 - Math.exp(-dt * gainRate));
+      tourMusicAudio.volume = Math.max(0, Math.min(1, musicCurrentGain));
+      if (!state.tourActive && musicCurrentGain < 0.005 && !tourMusicAudio.paused) {
+        tourMusicAudio.pause();
+      }
+      tourVoiceAudio.volume = state.tourVoiceEnabled && !state.tourMuted
+        ? Math.max(0, Math.min(1, state.tourVolume))
+        : 0.0;
+
       if (state.tourActive && !state.tourPaused && !dragState.active) {
         const stops = getActiveTourStops();
         const curStop = stops[state.tourIndex];
@@ -2756,10 +2928,11 @@ function buildSolarSystem(w) {
           if (state.focusTarget) {
             state.inspectTargetYaw += dt * 0.16;
           }
-          const pct = Math.max(0, Math.min(100, (state.tourElapsed / curStop.durationSec) * 100));
+          const dur = Math.max(curStop.durationSec, currentStopDuration);
+          const pct = Math.max(0, Math.min(100, (state.tourElapsed / dur) * 100));
           if (tourProgressFill) tourProgressFill.style.width = `${pct.toFixed(1)}%`;
           if (infoTourProgressFill) infoTourProgressFill.style.width = `${pct.toFixed(1)}%`;
-          if (state.tourElapsed >= curStop.durationSec) {
+          if (state.tourElapsed >= dur && !voiceSpeaking) {
             applyTourStop(state.tourIndex + 1);
           }
         }
@@ -3450,6 +3623,57 @@ if (infoTourStopBtn) {
   infoTourStopBtn.addEventListener("click", () => stopGuidedTour());
 }
 
+if (tourMusicCheck) {
+  tourMusicCheck.addEventListener("change", () => {
+    state.tourMusicEnabled = tourMusicCheck.checked;
+    if (state.tourMusicEnabled) ensureTourMusicPlaying();
+    else try { tourMusicAudio.pause(); } catch {}
+    syncTourMuteUI();
+  });
+}
+
+if (tourVoiceCheck) {
+  tourVoiceCheck.addEventListener("change", () => {
+    state.tourVoiceEnabled = tourVoiceCheck.checked;
+    if (!state.tourVoiceEnabled) {
+      stopTourVoice();
+    } else if (state.tourActive && !state.tourPaused) {
+      const stops = getActiveTourStops();
+      const curStop = stops[state.tourIndex];
+      if (curStop) scheduleTourVoice(curStop.target);
+    }
+    syncTourMuteUI();
+  });
+}
+
+if (tourVolSlider) {
+  tourVolSlider.addEventListener("input", () => {
+    const v = parseFloat(tourVolSlider.value);
+    if (!Number.isNaN(v)) {
+      state.tourVolume = Math.max(0, Math.min(1, v));
+      if (state.tourVolume > 0 && state.tourMuted) state.tourMuted = false;
+      syncTourMuteUI();
+    }
+  });
+}
+
+if (infoTourMuteBtn) {
+  infoTourMuteBtn.addEventListener("click", () => {
+    state.tourMuted = !state.tourMuted;
+    if (state.tourMuted) {
+      stopTourVoice();
+    } else {
+      ensureTourMusicPlaying();
+    }
+    syncTourMuteUI();
+  });
+}
+
+// Autoplay fallback: if tour started via ?tour=1, unlock audio on first user gesture
+window.addEventListener("pointerdown", () => {
+  ensureTourMusicPlaying();
+}, { passive: true });
+
 if (bridgeCheck) {
   bridgeCheck.addEventListener("change", () => {
     state.useWebcamBridge = bridgeCheck.checked;
@@ -3626,6 +3850,12 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Space") { e.preventDefault(); recenter(); }
   else if (e.code === "Escape") { stepBackFocus(); }
   else if (e.key === "t" || e.key === "T") { toggleGuidedTour(); }
+  else if ((e.key === "m" || e.key === "M") && state.tourActive) {
+    state.tourMuted = !state.tourMuted;
+    if (state.tourMuted) stopTourVoice();
+    else ensureTourMusicPlaying();
+    syncTourMuteUI();
+  }
   else if (e.code === "ArrowRight" && state.tourActive) { e.preventDefault(); stepGuidedTour(1); }
   else if (e.code === "ArrowLeft" && state.tourActive) { e.preventDefault(); stepGuidedTour(-1); }
   else if (e.key === "h" || e.key === "H") toggleHud();
@@ -3791,6 +4021,12 @@ window.livelyPropertyListener = function (name, val) {
   } else if (name === "guidedTour") {
     if (Boolean(val)) startGuidedTour();
     else stopGuidedTour();
+  } else if (name === "tourAudio") {
+    const enabled = Boolean(val);
+    state.tourMuted = !enabled;
+    if (!enabled) stopTourVoice();
+    else ensureTourMusicPlaying();
+    syncTourMuteUI();
   } else if (name === "useWebcamBridge") {
     state.useWebcamBridge = Boolean(val);
     if (bridgeCheck) bridgeCheck.checked = state.useWebcamBridge;

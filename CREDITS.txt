@@ -19,3 +19,7 @@ Libraries:
 - Three.js (MIT): https://threejs.org/
 - MediaPipe Tasks Vision (Apache 2.0): https://developers.google.com/mediapipe
 - Orbital Mechanics: JPL / E.M. Standish J2000 Keplerian Elements (1800–2050 AD)
+
+Guided Tour Audio (audio/tour/):
+- Soundtrack: "Cosmic Emptiness" by Arcane Domain (seamless loop mastered with FFmpeg)
+- Narration: 27-stop observatory voiceover generated via ElevenLabs (voice: George)
