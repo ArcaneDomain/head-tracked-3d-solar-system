@@ -11,8 +11,8 @@ Move your head left, right, up, down, or closer to peek behind planets, around S
 ## ✨ Highlights
 
 - **True Off-Axis Perspective Projection** — The screen plane sits locked at `z = 0`; the asymmetric camera frustum updates every frame so planets recede deep inside your monitor while foreground objects float *in front of the glass*.
-- **Live Real-Time JPL J2000 Orbits (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)** straight from your PC clock.
-- **15 Iconic Solar System Moons (Real Spacecraft Imagery)** — Earth's **Moon** (LRO + bump map), Mars's **Phobos & Deimos**, Jupiter's 4 **Galilean moons** (**Io, Europa, Ganymede, Callisto** in real 1:2:4 Laplace resonance), Saturn's **Enceladus, Rhea, Titan** *(Cassini surface map beneath rotating golden clouds + haze halo)*, & **Iapetus**, Uranus's vertical-plane **Miranda, Ariel, Titania & Oberon**, and Neptune's retrograde **Triton** — orbit rings and mini labels fade in when zoomed into a planet, and **clicking any moon zooms right up to it** with its parent planet looming behind.
+- **Live Real-Time JPL J2000 Orbits & Sidereal Rotations (100% Offline)** — Pure JavaScript Newton-Raphson Keplerian solver computing live heliocentric 3D `(x, y, z)` positions, inclinations, eccentricities, and axial tilts for all **8 planets (Mercury → Neptune)**, plus physically accurate **relative sidereal rotation rates** (GMST-locked Earth, retrograde Venus & Uranus, 9h 55m Jupiter) tied to simulation time.
+- **16 Iconic Solar System Moons (Real Spacecraft Imagery)** — Earth's **Moon** (LRO + bump map), Mars's **Phobos & Deimos**, Jupiter's 4 **Galilean moons** (**Io, Europa, Ganymede, Callisto** in real 1:2:4 Laplace resonance), Saturn's **Enceladus, Rhea, Titan** *(Cassini surface map beneath super-rotating golden clouds + haze halo)*, **Hyperion** *(non-tidally-locked chaotic tumbler!)*, & **Iapetus**, Uranus's vertical-plane **Miranda, Ariel, Titania & Oberon**, and Neptune's retrograde **Triton** — orbit rings and mini labels fade in when zoomed into a planet, and **clicking any moon zooms right up to it** with its parent planet looming behind.
 - **Classic Observatory Vector Labels** — Crisp 3D-projected HTML/DOM astronomical typography (`Cinzel` with classic serif fallback), fine hairline stems, and clickable planet/moon/Sun names that stay razor-sharp at every zoom level.
 - **Slide-Out Vital Statistics Dossier** — Clicking any planet, moon, or the Sun smoothly slides out a Classic Observatory info pane right alongside the HUD with diameter, gravity, mass, temperature, orbital/rotation period, distance, atmosphere, discovery notes, quick-jump moon chips, and `← Back` / `× Full System` navigation (`I` toggles the dossier; `☰ HUD` in the top-left corner opens/closes controls cleanly on desktop).
 - **Real NASA / Spacecraft Surface Textures** — Includes local mission maps (SDO, MESSENGER, Magellan, Blue Marble, LRO, Viking/MRO, Cassini, Voyager 2):
@@ -73,6 +73,7 @@ python -m venv .venv
 | Control | Action |
 |---|---|
 | **Click any planet, moon, or Sun** | Two-level zoom (System → Planet → Moon) with slide-out vital stats |
+| **Drag while zoomed in** | Smooth 360° surface inspection (dark/far side, poles) |
 | **`Esc`** or click empty space | Step back one level (Moon → Planet → Full Solar System) |
 | **`I`** | Collapse / reopen the vital-statistics info pane |
 | **`☰ HUD`** / **`H`** | Show / hide the HUD controls (subtle corner tab in Lively Wallpaper) |

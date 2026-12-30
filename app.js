@@ -239,6 +239,10 @@ const state = {
   useWebcamBridge: true,
   focusTarget: "",
   infoCollapsed: false,
+  inspectYaw: 0,
+  inspectPitch: 0,
+  inspectTargetYaw: 0,
+  inspectTargetPitch: 0,
   simTimeMs: Date.now(),
   parallaxStrength: parseFloat(strengthSlider.value),
   depthSensitivity: parseFloat(depthSlider.value),
@@ -768,6 +772,7 @@ function buildTargetBox(w, h) {
 // ---------------------------------------------------------------------------
 const DEG = Math.PI / 180;
 const SOLAR_SPEED_FACTORS = [1, 3600, 86400, 604800, 2592000]; // sim seconds per real second
+const SUN_ROT_PERIOD_DAYS = 25.38; // equatorial sidereal rotation period
 
 const PLANET_ELEMENTS = [
   {
@@ -776,7 +781,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0x9aa4b2,
     radius: 0.048,
     tiltDeg: 0.03,
-    spinRate: 0.06,
+    rotPeriodDays: 58.6462,
     a: 0.38709927, da: 0.00000037,
     e: 0.20563593, de: 0.00001906,
     I: 7.00497902, dI: -0.00594749,
@@ -790,7 +795,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0xe8c98a,
     radius: 0.072,
     tiltDeg: 177.4,
-    spinRate: -0.03,
+    rotPeriodDays: -243.025,
     a: 0.72333566, da: 0.00000390,
     e: 0.00677672, de: -0.00004107,
     I: 3.39467605, dI: -0.00078890,
@@ -804,7 +809,8 @@ const PLANET_ELEMENTS = [
     orbitColor: 0x4ca8ff,
     radius: 0.078,
     tiltDeg: 23.44,
-    spinRate: 0.45,
+    rotPeriodDays: 0.99726968,
+    useGMST: true,
     a: 1.00000261, da: 0.00000562,
     e: 0.01671123, de: -0.00004392,
     I: -0.00001531, dI: -0.01294668,
@@ -818,7 +824,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0xdc7653,
     radius: 0.06,
     tiltDeg: 25.19,
-    spinRate: 0.42,
+    rotPeriodDays: 1.02595675,
     a: 1.52371034, da: 0.00001847,
     e: 0.09339410, de: 0.00007882,
     I: 1.84969142, dI: -0.00813131,
@@ -832,7 +838,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0xd1a982,
     radius: 0.165,
     tiltDeg: 3.13,
-    spinRate: 0.72,
+    rotPeriodDays: 0.41354,
     a: 5.20288700, da: -0.00011607,
     e: 0.04838624, de: -0.00013253,
     I: 1.30439695, dI: -0.00183714,
@@ -846,7 +852,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0xe1c992,
     radius: 0.14,
     tiltDeg: 26.73,
-    spinRate: 0.65,
+    rotPeriodDays: 0.44401,
     hasRings: "saturn",
     a: 9.53667594, da: -0.00125060,
     e: 0.05386179, de: -0.00050991,
@@ -861,7 +867,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0x7fd4e0,
     radius: 0.102,
     tiltDeg: 97.77,
-    spinRate: -0.5,
+    rotPeriodDays: -0.71833,
     hasRings: "uranus",
     a: 19.18916464, da: -0.00196176,
     e: 0.04725744, de: -0.00004397,
@@ -876,7 +882,7 @@ const PLANET_ELEMENTS = [
     orbitColor: 0x5c84ff,
     radius: 0.098,
     tiltDeg: 28.32,
-    spinRate: 0.52,
+    rotPeriodDays: 0.67125,
     a: 30.06992276, da: 0.00026291,
     e: 0.00859048, de: 0.00005105,
     I: 1.77004347, dI: 0.00035372,
@@ -1124,6 +1130,7 @@ const MAJOR_MOONS = {
     { name: "Enceladus", dist: 0.348, radius: 0.010, periodDays: 1.3702, incDeg: 0.02, phaseDeg: 70, color: "#f0f7ff", type: "ice" },
     { name: "Rhea", dist: 0.388, radius: 0.013, periodDays: 4.5182, incDeg: 0.35, phaseDeg: 195, color: "#d5dae0", type: "rock" },
     { name: "Titan", dist: 0.445, radius: 0.023, periodDays: 15.9454, incDeg: 0.35, phaseDeg: 310, color: "#e5b462", type: "titan", hasAtmo: true },
+    { name: "Hyperion", dist: 0.480, radius: 0.0085, scale: [1.36, 0.92, 0.80], periodDays: 21.2766, incDeg: 0.43, phaseDeg: 45, color: "#c9bea9", type: "rock", chaoticTumble: true },
     { name: "Iapetus", dist: 0.515, radius: 0.013, periodDays: 79.3215, incDeg: 15.47, phaseDeg: 125, color: "#cfc5b0", type: "iapetus" },
   ],
   Uranus: [
@@ -1266,7 +1273,7 @@ const FOCUS_TARGETS = [
   "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune",
   "Moon", "Phobos", "Deimos",
   "Io", "Europa", "Ganymede", "Callisto",
-  "Enceladus", "Rhea", "Titan", "Iapetus",
+  "Enceladus", "Rhea", "Titan", "Hyperion", "Iapetus",
   "Miranda", "Ariel", "Titania", "Oberon",
   "Triton",
 ];
@@ -1281,6 +1288,7 @@ const MOON_TEXTURE_PATHS = {
   Enceladus: "./textures/moons/enceladus.jpg",
   Rhea: "./textures/moons/rhea.jpg",
   Titan: "./textures/moons/titan.jpg",
+  Hyperion: "./textures/moons/hyperion.jpg",
   Iapetus: "./textures/moons/iapetus.jpg",
   Miranda: "./textures/moons/miranda.jpg",
   Ariel: "./textures/moons/ariel.jpg",
@@ -1547,6 +1555,20 @@ const BODY_VITALS = {
     atmosphere: "95% N₂, 5% CH₄ (1.45 bar golden haze)",
     note: "Only moon with a dense atmosphere and liquid hydrocarbon rain, rivers, and seas on its icy surface (explored by ESA's Huygens lander).",
   },
+  Hyperion: {
+    parent: "Saturn",
+    type: "Moon of Saturn · Chaotic Rotator",
+    accent: "#c9bea9",
+    diameter: "270 km (irregular)",
+    mass: "5.62 × 10¹⁸ kg",
+    gravity: "0.020 m/s²",
+    temp: "−180 °C (mean surface)",
+    orbitPeriod: "21.28 days",
+    rotation: "Chaotic tumble (not locked)",
+    distanceLabel: "1,481,000 km from Saturn",
+    atmosphere: "None (vacuum)",
+    note: "Sponge-like low-density ice world — NOT tidally locked. Resonant gravitational tugs from Titan drive an unpredictable multi-axis chaotic tumble.",
+  },
   Iapetus: {
     parent: "Saturn",
     type: "Moon of Saturn",
@@ -1637,7 +1659,7 @@ const PLANET_MOONS_LIST = {
   Earth: ["Moon"],
   Mars: ["Phobos", "Deimos"],
   Jupiter: ["Io", "Europa", "Ganymede", "Callisto"],
-  Saturn: ["Enceladus", "Rhea", "Titan", "Iapetus"],
+  Saturn: ["Enceladus", "Rhea", "Titan", "Hyperion", "Iapetus"],
   Uranus: ["Miranda", "Ariel", "Titania", "Oberon"],
   Neptune: ["Triton"],
 };
@@ -1794,6 +1816,10 @@ function updateInfoPane() {
 
 function setFocusTarget(name) {
   const next = name && FOCUS_TARGETS.includes(name) ? name : "";
+  if (next !== state.focusTarget) {
+    state.inspectTargetYaw = 0;
+    state.inspectTargetPitch = 0;
+  }
   state.focusTarget = next;
   if (next) state.infoCollapsed = false;
   if (focusSelect) focusSelect.value = next;
@@ -2438,17 +2464,53 @@ function buildSolarSystem(w) {
     domEl.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
   }
 
-  function applyPositions(nowMs, t) {
+  let spinEpochDays = (getJulianDate(state.simTimeMs) - 2451545.0);
+
+  function applyPositions(nowMs, dt) {
     const jd = getJulianDate(nowMs);
     const dJ2000 = jd - 2451545.0;
     const T = dJ2000 / 36525.0;
     const Tnext = T + (1 / 36525.0);
 
+    // Exact physical real-time / GMST rotation up through 1 Day/s; smooth anti-aliased
+    // relative ratios at 1 Week/s & 1 Month/s so fast planets never Nyquist-strobe.
+    if (state.solarSpeedIndex <= 2) {
+      spinEpochDays = dJ2000;
+    } else {
+      spinEpochDays += dt * (1.2 + (state.solarSpeedIndex - 2) * 0.65);
+    }
+    const spinDays = spinEpochDays;
+
+    const inspectLerp = 1 - Math.exp(-dt * 8.0);
+    if (!state.focusTarget) {
+      state.inspectTargetYaw = 0;
+      state.inspectTargetPitch = 0;
+    }
+    state.inspectYaw += (state.inspectTargetYaw - state.inspectYaw) * inspectLerp;
+    state.inspectPitch += (state.inspectTargetPitch - state.inspectPitch) * inspectLerp;
+
+    const sunFocused = state.focusTarget === "Sun";
+    sunMesh.rotation.y = (spinDays / SUN_ROT_PERIOD_DAYS) * Math.PI * 2 + (sunFocused ? state.inspectYaw : 0);
+    sunMesh.rotation.x = sunFocused ? state.inspectPitch : 0;
+    beltPoints.rotation.y = (spinDays / 1680.0) * Math.PI * 2;
+
     planetNodes.forEach(({ el, pivot, bodyMesh }) => {
       const posAU = solveHeliocentricAU(el, T);
       const vis = eclipticAUToVisual(posAU);
       pivot.position.set(vis.x, vis.y, vis.z);
-      bodyMesh.rotation.y = t * el.spinRate;
+
+      const isFocused = state.focusTarget === el.name;
+      const baseRotY = el.useGMST
+        ? (((280.46061837 + 360.98564736629 * spinDays) % 360) * DEG)
+        : ((el.L * DEG) + (spinDays / el.rotPeriodDays) * Math.PI * 2);
+      bodyMesh.rotation.y = baseRotY + (isFocused ? state.inspectYaw : 0);
+      bodyMesh.rotation.x = isFocused ? state.inspectPitch : 0;
+
+      if (el.name === "Earth" && earthCloudsMesh) {
+        earthCloudsMesh.rotation.y = baseRotY + (spinDays / 18.0) * Math.PI * 2 + (isFocused ? state.inspectYaw : 0);
+        earthCloudsMesh.rotation.x = isFocused ? state.inspectPitch : 0;
+      }
+
       planetPosMap[el.name] = { el, posAU, vis };
     });
 
@@ -2456,17 +2518,20 @@ function buildSolarSystem(w) {
       const m = getMoonOffsetVisual(jd);
       moonMesh.position.set(m.x, m.y, m.z);
     }
-    if (earthCloudsMesh) {
-      earthCloudsMesh.rotation.y = t * 0.54;
-    }
     if (titanCloudsMesh) {
-      titanCloudsMesh.rotation.y = t * 0.14;
+      // Real ~4-day upper-atmosphere super-rotation relative to Titan's 15.95-day locked surface
+      titanCloudsMesh.rotation.y = (spinDays / 4.0) * Math.PI * 2;
     }
 
-    // Update major planetary moons around their parent planet (tidally locked)
+    // Update major planetary moons around their parent planet
     moonNodes.forEach((mn) => {
+      const isFocused = state.focusTarget === mn.name;
       if (!mn.spec) {
-        mn.curAngleDeg = (((218.316 + 13.176396 * dJ2000) % 360) + 360) % 360;
+        // Earth's Moon: tidally locked synchronous rotation facing Earth
+        const mLonDeg = (((218.316 + 13.176396 * dJ2000) % 360) + 360) % 360;
+        mn.curAngleDeg = mLonDeg;
+        mn.mesh.rotation.y = mLonDeg * DEG + Math.PI + (isFocused ? state.inspectYaw : 0);
+        mn.mesh.rotation.x = isFocused ? state.inspectPitch : 0;
         return;
       }
       const rawDeg = mn.spec.phaseDeg + (360.0 / mn.spec.periodDays) * dJ2000;
@@ -2478,7 +2543,19 @@ function buildSolarSystem(w) {
         mn.spec.dist * Math.sin(angle) * Math.sin(inc),
         -mn.spec.dist * Math.sin(angle) * Math.cos(inc)
       );
-      mn.mesh.rotation.y = angle;
+      if (mn.spec.chaoticTumble) {
+        // Hyperion: non-tidally-locked multi-axis chaotic rotation driven by Titan resonances
+        const tau = spinDays * 0.92;
+        mn.mesh.rotation.set(
+          tau * 0.87 + Math.sin(tau * 0.61) * 0.9 + (isFocused ? state.inspectPitch : 0),
+          tau * 1.24 + Math.cos(tau * 0.43) * 1.1 + (isFocused ? state.inspectYaw : 0),
+          tau * 0.53 + Math.sin(tau * 0.79) * 0.7
+        );
+      } else {
+        // Synchronous tidal lock (prime meridian facing parent planet)
+        mn.mesh.rotation.y = angle + Math.PI + (isFocused ? state.inspectYaw : 0);
+        mn.mesh.rotation.x = isFocused ? state.inspectPitch : 0;
+      }
     });
 
     // Update comets + dynamic sun-opposed ion/dust tails
@@ -2525,9 +2602,7 @@ function buildSolarSystem(w) {
         state.simTimeMs += dt * factor * 1000;
       }
 
-      applyPositions(state.simTimeMs, t);
-      sunMesh.rotation.y = t * 0.08;
-      beltPoints.rotation.y = t * 0.015;
+      applyPositions(state.simTimeMs, dt);
       orbitLinesGroup.visible = state.showOrbits;
       cometsGroup.visible = state.showComets;
       cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
@@ -2628,7 +2703,9 @@ function buildSolarSystem(w) {
         if (infoLive && state.focusTarget) {
           if (focusedMoonNode) {
             const angDeg = focusedMoonNode.curAngleDeg || 0;
-            const dirLabel = focusedMoonNode.periodDays < 0 ? "Retrograde" : "Prograde";
+            const dirLabel = focusedMoonNode.spec && focusedMoonNode.spec.chaoticTumble
+              ? "Chaotic tumble"
+              : (focusedMoonNode.periodDays < 0 ? "Retrograde" : "Prograde");
             infoLive.textContent = `${focusedMoonNode.distKm} from ${focusedMoonNode.parentName} · orbital angle ${angDeg.toFixed(1)}° · ${dirLabel}`;
           } else if (state.focusTarget === "Sun") {
             infoLive.textContent = "G2V Star · 0.000 AU · Live Solar Center";
@@ -2936,6 +3013,8 @@ async function startWebcam(deviceId = "") {
 }
 
 function recenter() {
+  state.inspectTargetYaw = 0;
+  state.inspectTargetPitch = 0;
   if (state.faceDetected || state.bridgeDetected) {
     state.centerX = state.rawX;
     state.centerY = state.rawY;
@@ -3162,11 +3241,57 @@ if (bridgeCheck) {
   });
 }
 
-// Click-to-zoom raycaster on Solar System planets
+// Click-to-zoom raycaster & drag-to-inspect 360° while zoomed into a body
 const raycaster = new THREE.Raycaster();
 const clickNDC = new THREE.Vector2();
+let dragState = { active: false, pointerId: null, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false };
+let suppressNextClick = false;
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (state.sceneId !== "space" || !state.focusTarget || e.target !== canvas || e.button !== 0) return;
+  dragState = {
+    active: true,
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    moved: false,
+  };
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+  const dx = e.clientX - dragState.lastX;
+  const dy = e.clientY - dragState.lastY;
+  dragState.lastX = e.clientX;
+  dragState.lastY = e.clientY;
+  if (!dragState.moved && Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) >= 5) {
+    dragState.moved = true;
+  }
+  if (dragState.moved) {
+    state.inspectTargetYaw += dx * 0.008;
+    state.inspectTargetPitch = Math.max(-1.1, Math.min(1.1, state.inspectTargetPitch + dy * 0.006));
+  }
+});
+
+function endDrag(e) {
+  if (!dragState.active || (e.pointerId !== undefined && e.pointerId !== dragState.pointerId)) return;
+  if (dragState.moved) suppressNextClick = true;
+  try { canvas.releasePointerCapture(dragState.pointerId); } catch {}
+  dragState.active = false;
+  dragState.pointerId = null;
+}
+
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
 
 canvas.addEventListener("click", (e) => {
+  if (suppressNextClick) {
+    suppressNextClick = false;
+    return;
+  }
   if (state.sceneId !== "space" || !activeSolarPickables.length) return;
   if (e.target !== canvas) return;
   clickNDC.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;

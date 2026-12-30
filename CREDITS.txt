@@ -10,7 +10,7 @@ Planetary Texture Maps:
 Moon Surface & Cloud Texture Maps (textures/moons/):
 - Sourced from CelestiaProject/CelestiaContent:
   https://github.com/CelestiaProject/CelestiaContent
-- Derived from NASA / JPL-Caltech / ASI / USGS, SwRI / MSSS, Stooke Small Bodies
+- Derived from NASA / JPL-Caltech / ASI / USGS, Space Science Institute, SwRI / MSSS, Stooke Small Bodies
   Maps V3.0 (NASA PDS), Paul Schenk, Askaniy Anpilogov, ItzImcool,
   Gordan Ugarković, Kevin M. Gill, and AstroChara
   (CC0-1.0 / CC-BY-3.0 / CC-BY-4.0 / CC-BY-SA-4.0; resized to 1024x512 JPEG).
