@@ -1,6 +1,6 @@
 # Head-Tracked 3D Solar System
 
-![Head-Tracked 3D Solar System](assets/preview.jpg)
+![Head-Tracked 3D Solar System](assets/solar-system-live.jpg)
 
 A real-time **off-axis 3D window** (Kooima / Johnny Lee generalized perspective projection) powered by your webcam and **real JPL J2000 orbital mechanics** — turning any flat monitor into a physical portal into the live Solar System.
 
