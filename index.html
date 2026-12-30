@@ -739,6 +739,92 @@
       opacity: 1;
       border-color: rgba(232, 212, 168, 0.65);
     }
+
+    .tour-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(232, 212, 168, 0.16);
+    }
+
+    .tour-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tour-btn {
+      flex: 1;
+      font-size: 11px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(232, 212, 168, 0.16), rgba(56, 232, 255, 0.14));
+      border-color: rgba(232, 212, 168, 0.42);
+      color: #f5ead6;
+    }
+
+    .tour-btn.active {
+      background: linear-gradient(135deg, rgba(232, 212, 168, 0.30), rgba(56, 232, 255, 0.24));
+      border-color: rgba(242, 223, 192, 0.78);
+      color: #ffffff;
+    }
+
+    .tour-step-btn {
+      padding: 6px 8px;
+      font-size: 11px;
+      min-width: 28px;
+    }
+
+    .tour-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .tour-progress-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .tour-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e8d4a8, #38e8ff);
+      transition: width 0.12s linear;
+    }
+
+    .info-tour-bar.hidden {
+      display: none;
+    }
+
+    .info-tour-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #e8d4a8;
+      margin-bottom: 5px;
+    }
+
+    .info-tour-btns {
+      display: flex;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .info-tour-btns button {
+      flex: 1;
+      font-size: 10.5px;
+      padding: 4px 6px;
+    }
   </style>
 </head>
 <body>
@@ -847,6 +933,21 @@
         <label class="check"><input id="labelsCheck" type="checkbox" checked />Planet Labels</label>
         <label class="check"><input id="cometsCheck" type="checkbox" checked />Comets &amp; Tails</label>
       </div>
+      <div class="tour-box">
+        <div class="tour-row">
+          <button id="tourToggleBtn" class="tour-btn" type="button" title="Start / Pause Guided Tour (T)">&#9654; Guided Tour</button>
+          <button id="tourPrevBtn" class="secondary tour-step-btn" type="button" title="Previous Stop (&larr;)">&lsaquo;</button>
+          <button id="tourNextBtn" class="secondary tour-step-btn" type="button" title="Next Stop (&rarr;)">&rsaquo;</button>
+          <button id="tourStopBtn" class="secondary tour-step-btn" type="button" title="End Tour" style="display:none;">&#9632;</button>
+        </div>
+        <div class="tour-meta">
+          <label class="check" style="margin:0;"><input id="tourMoonsCheck" type="checkbox" checked />Include Moons</label>
+          <span id="tourStatusText">27 stops</span>
+        </div>
+        <div id="tourProgressTrack" class="tour-progress-track" style="display:none;">
+          <div id="tourProgressFill" class="tour-progress-fill"></div>
+        </div>
+      </div>
     </div>
 
     <div class="field">
@@ -872,7 +973,7 @@
     </div>
 
     <div class="hint">
-      <kbd>F</kbd> Fullscreen &middot; <kbd>Space</kbd> Recenter &middot; <kbd>I</kbd> Info &middot; <kbd>1</kbd>-<kbd>4</kbd> Scenes &middot; <kbd>H</kbd> HUD<br />
+      <kbd>F</kbd> Fullscreen &middot; <kbd>Space</kbd> Recenter &middot; <kbd>T</kbd> Tour &middot; <kbd>I</kbd> Info &middot; <kbd>1</kbd>-<kbd>4</kbd> Scenes &middot; <kbd>H</kbd> HUD<br />
       Tip: Click any planet or moon to zoom; drag while zoomed to inspect 360&deg;; <kbd>Esc</kbd> steps back.
     </div>
   </aside>
@@ -896,6 +997,22 @@
     <div class="info-nav">
       <button id="infoBackBtn" class="secondary hidden" type="button">&larr; Back</button>
       <button id="infoResetBtn" class="secondary" type="button">&times; Full System</button>
+    </div>
+    <div id="infoTourBar" class="info-tour-bar hidden">
+      <div class="info-rule"></div>
+      <div class="info-tour-head">
+        <span>Guided Tour</span>
+        <span id="infoTourCounter">1 / 27</span>
+      </div>
+      <div class="tour-progress-track">
+        <div id="infoTourProgressFill" class="tour-progress-fill"></div>
+      </div>
+      <div class="info-tour-btns">
+        <button id="infoTourPrevBtn" class="secondary" type="button">&lsaquo; Prev</button>
+        <button id="infoTourPauseBtn" class="secondary" type="button">&#10074;&#10074; Pause</button>
+        <button id="infoTourNextBtn" class="secondary" type="button">Next &rsaquo;</button>
+        <button id="infoTourStopBtn" class="secondary" type="button">&#9632; End</button>
+      </div>
     </div>
   </aside>
 

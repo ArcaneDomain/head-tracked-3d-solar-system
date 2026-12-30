@@ -66,6 +66,21 @@ const infoBackBtn = document.getElementById("infoBackBtn");
 const infoResetBtn = document.getElementById("infoResetBtn");
 const infoHideBtn = document.getElementById("infoHideBtn");
 const infoReopenChip = document.getElementById("infoReopenChip");
+const tourToggleBtn = document.getElementById("tourToggleBtn");
+const tourPrevBtn = document.getElementById("tourPrevBtn");
+const tourNextBtn = document.getElementById("tourNextBtn");
+const tourStopBtn = document.getElementById("tourStopBtn");
+const tourMoonsCheck = document.getElementById("tourMoonsCheck");
+const tourStatusText = document.getElementById("tourStatusText");
+const tourProgressTrack = document.getElementById("tourProgressTrack");
+const tourProgressFill = document.getElementById("tourProgressFill");
+const infoTourBar = document.getElementById("infoTourBar");
+const infoTourCounter = document.getElementById("infoTourCounter");
+const infoTourProgressFill = document.getElementById("infoTourProgressFill");
+const infoTourPrevBtn = document.getElementById("infoTourPrevBtn");
+const infoTourPauseBtn = document.getElementById("infoTourPauseBtn");
+const infoTourNextBtn = document.getElementById("infoTourNextBtn");
+const infoTourStopBtn = document.getElementById("infoTourStopBtn");
 const statusBadge = document.getElementById("statusBadge");
 const statusText = document.getElementById("statusText");
 const statusNote = document.getElementById("statusNote");
@@ -239,6 +254,11 @@ const state = {
   useWebcamBridge: true,
   focusTarget: "",
   infoCollapsed: false,
+  tourActive: false,
+  tourPaused: false,
+  tourIncludeMoons: true,
+  tourIndex: 0,
+  tourElapsed: 0,
   inspectYaw: 0,
   inspectPitch: 0,
   inspectTargetYaw: 0,
@@ -1814,8 +1834,131 @@ function updateInfoPane() {
   }
 }
 
-function setFocusTarget(name) {
+const FULL_TOUR_STOPS = [
+  { target: "", durationSec: 6.0, isMoon: false },
+  { target: "Sun", durationSec: 7.5, isMoon: false },
+  { target: "Mercury", durationSec: 7.5, isMoon: false },
+  { target: "Venus", durationSec: 7.5, isMoon: false },
+  { target: "Earth", durationSec: 8.5, isMoon: false },
+  { target: "Moon", durationSec: 7.0, isMoon: true },
+  { target: "Mars", durationSec: 7.5, isMoon: false },
+  { target: "Phobos", durationSec: 6.5, isMoon: true },
+  { target: "Deimos", durationSec: 6.5, isMoon: true },
+  { target: "Jupiter", durationSec: 8.5, isMoon: false },
+  { target: "Io", durationSec: 7.0, isMoon: true },
+  { target: "Europa", durationSec: 7.0, isMoon: true },
+  { target: "Ganymede", durationSec: 6.5, isMoon: true },
+  { target: "Callisto", durationSec: 6.5, isMoon: true },
+  { target: "Saturn", durationSec: 9.0, isMoon: false },
+  { target: "Enceladus", durationSec: 7.0, isMoon: true },
+  { target: "Rhea", durationSec: 6.5, isMoon: true },
+  { target: "Titan", durationSec: 8.0, isMoon: true },
+  { target: "Hyperion", durationSec: 7.5, isMoon: true },
+  { target: "Iapetus", durationSec: 7.0, isMoon: true },
+  { target: "Uranus", durationSec: 8.5, isMoon: false },
+  { target: "Miranda", durationSec: 6.5, isMoon: true },
+  { target: "Ariel", durationSec: 6.5, isMoon: true },
+  { target: "Titania", durationSec: 6.5, isMoon: true },
+  { target: "Oberon", durationSec: 6.5, isMoon: true },
+  { target: "Neptune", durationSec: 8.5, isMoon: false },
+  { target: "Triton", durationSec: 8.0, isMoon: true },
+];
+
+function getActiveTourStops() {
+  return state.tourIncludeMoons
+    ? FULL_TOUR_STOPS
+    : FULL_TOUR_STOPS.filter((s) => !s.isMoon);
+}
+
+function syncTourUI() {
+  const stops = getActiveTourStops();
+  const safeIdx = Math.max(0, Math.min(stops.length - 1, state.tourIndex));
+  const curStop = stops[safeIdx] || stops[0];
+  const pct = state.tourActive && curStop
+    ? Math.max(0, Math.min(100, (state.tourElapsed / curStop.durationSec) * 100))
+    : 0;
+
+  if (tourToggleBtn) {
+    tourToggleBtn.classList.toggle("active", state.tourActive);
+    tourToggleBtn.textContent = !state.tourActive
+      ? "▶ Guided Tour"
+      : (state.tourPaused ? "▶ Resume Tour" : "❚❚ Pause Tour");
+  }
+  if (tourStopBtn) tourStopBtn.style.display = state.tourActive ? "inline-block" : "none";
+  if (tourProgressTrack) tourProgressTrack.style.display = state.tourActive ? "block" : "none";
+  if (tourProgressFill) tourProgressFill.style.width = `${pct.toFixed(1)}%`;
+  if (tourStatusText) {
+    if (state.tourActive && curStop) {
+      const lbl = curStop.target || "Full System";
+      tourStatusText.textContent = `${safeIdx + 1} / ${stops.length} · ${lbl}`;
+    } else {
+      tourStatusText.textContent = `${stops.length} stops`;
+    }
+  }
+  if (infoTourBar) infoTourBar.classList.toggle("hidden", !state.tourActive);
+  if (infoTourCounter) infoTourCounter.textContent = `${safeIdx + 1} / ${stops.length}`;
+  if (infoTourProgressFill) infoTourProgressFill.style.width = `${pct.toFixed(1)}%`;
+  if (infoTourPauseBtn) infoTourPauseBtn.textContent = state.tourPaused ? "▶ Resume" : "❚❚ Pause";
+}
+
+function applyTourStop(index) {
+  const stops = getActiveTourStops();
+  if (!stops.length) return;
+  const wrapped = ((index % stops.length) + stops.length) % stops.length;
+  state.tourIndex = wrapped;
+  state.tourElapsed = 0;
+  setFocusTarget(stops[wrapped].target, { fromTour: true });
+  syncTourUI();
+}
+
+function startGuidedTour(startIdx = null) {
+  if (state.sceneId !== "space") loadScene("space");
+  const stops = getActiveTourStops();
+  if (!stops.length) return;
+  state.tourActive = true;
+  state.tourPaused = false;
+  let idx = startIdx;
+  if (idx === null) {
+    const match = stops.findIndex((s) => s.target === state.focusTarget);
+    // If starting from Full System overview, dive straight into the Sun so feedback is immediate
+    idx = state.focusTarget === "" ? Math.min(1, stops.length - 1) : (match >= 0 ? match : 1);
+  }
+  applyTourStop(idx);
+}
+
+function toggleGuidedTour() {
+  if (!state.tourActive) {
+    startGuidedTour();
+  } else {
+    state.tourPaused = !state.tourPaused;
+    syncTourUI();
+  }
+}
+
+function stopGuidedTour() {
+  state.tourActive = false;
+  state.tourPaused = false;
+  state.tourElapsed = 0;
+  state.inspectTargetYaw = 0;
+  state.inspectTargetPitch = 0;
+  syncTourUI();
+}
+
+function stepGuidedTour(delta) {
+  const stops = getActiveTourStops();
+  if (!stops.length) return;
+  if (!state.tourActive) {
+    startGuidedTour(delta > 0 ? Math.min(1, stops.length - 1) : stops.length - 1);
+  } else {
+    applyTourStop(state.tourIndex + delta);
+  }
+}
+
+function setFocusTarget(name, opts = {}) {
   const next = name && FOCUS_TARGETS.includes(name) ? name : "";
+  if (!opts.fromTour && state.tourActive) {
+    stopGuidedTour();
+  }
   if (next !== state.focusTarget) {
     state.inspectTargetYaw = 0;
     state.inspectTargetPitch = 0;
@@ -2604,6 +2747,23 @@ function buildSolarSystem(w) {
 
       applyPositions(state.simTimeMs, dt);
       orbitLinesGroup.visible = state.showOrbits;
+
+      if (state.tourActive && !state.tourPaused && !dragState.active) {
+        const stops = getActiveTourStops();
+        const curStop = stops[state.tourIndex];
+        if (curStop) {
+          state.tourElapsed += dt;
+          if (state.focusTarget) {
+            state.inspectTargetYaw += dt * 0.16;
+          }
+          const pct = Math.max(0, Math.min(100, (state.tourElapsed / curStop.durationSec) * 100));
+          if (tourProgressFill) tourProgressFill.style.width = `${pct.toFixed(1)}%`;
+          if (infoTourProgressFill) infoTourProgressFill.style.width = `${pct.toFixed(1)}%`;
+          if (state.tourElapsed >= curStop.durationSec) {
+            applyTourStop(state.tourIndex + 1);
+          }
+        }
+      }
       cometsGroup.visible = state.showComets;
       cometOrbitLinesGroup.visible = state.showOrbits && state.showComets;
 
@@ -2824,6 +2984,9 @@ function buildObsidianGallery(w, h) {
 }
 
 function loadScene(sceneId) {
+  if (sceneId !== "space" && state.tourActive) {
+    stopGuidedTour();
+  }
   state.sceneId = sceneId;
   sceneButtons.forEach((b) => b.classList.toggle("active", b.dataset.scene === sceneId));
   if (solarControls) solarControls.classList.toggle("hidden", sceneId !== "space");
@@ -3231,6 +3394,62 @@ if (infoResetBtn) {
   infoResetBtn.addEventListener("click", () => { setFocusTarget(""); });
 }
 
+if (tourToggleBtn) {
+  tourToggleBtn.addEventListener("click", () => toggleGuidedTour());
+}
+
+if (tourPrevBtn) {
+  tourPrevBtn.addEventListener("click", () => stepGuidedTour(-1));
+}
+
+if (tourNextBtn) {
+  tourNextBtn.addEventListener("click", () => stepGuidedTour(1));
+}
+
+if (tourStopBtn) {
+  tourStopBtn.addEventListener("click", () => stopGuidedTour());
+}
+
+if (tourMoonsCheck) {
+  tourMoonsCheck.addEventListener("change", () => {
+    state.tourIncludeMoons = tourMoonsCheck.checked;
+    if (state.tourActive) {
+      const stops = getActiveTourStops();
+      const parentOrSelf = state.tourIncludeMoons
+        ? state.focusTarget
+        : (getMoonParent(state.focusTarget) || state.focusTarget);
+      const match = stops.findIndex((s) => s.target === parentOrSelf);
+      if (match >= 0) {
+        state.tourIndex = match;
+        if (!state.tourIncludeMoons && getMoonParent(state.focusTarget)) {
+          state.tourElapsed = 0;
+          setFocusTarget(parentOrSelf, { fromTour: true });
+        }
+      } else {
+        state.tourIndex = 0;
+        state.tourElapsed = 0;
+      }
+    }
+    syncTourUI();
+  });
+}
+
+if (infoTourPrevBtn) {
+  infoTourPrevBtn.addEventListener("click", () => stepGuidedTour(-1));
+}
+
+if (infoTourPauseBtn) {
+  infoTourPauseBtn.addEventListener("click", () => toggleGuidedTour());
+}
+
+if (infoTourNextBtn) {
+  infoTourNextBtn.addEventListener("click", () => stepGuidedTour(1));
+}
+
+if (infoTourStopBtn) {
+  infoTourStopBtn.addEventListener("click", () => stopGuidedTour());
+}
+
 if (bridgeCheck) {
   bridgeCheck.addEventListener("change", () => {
     state.useWebcamBridge = bridgeCheck.checked;
@@ -3406,6 +3625,9 @@ window.addEventListener("keydown", (e) => {
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
   if (e.code === "Space") { e.preventDefault(); recenter(); }
   else if (e.code === "Escape") { stepBackFocus(); }
+  else if (e.key === "t" || e.key === "T") { toggleGuidedTour(); }
+  else if (e.code === "ArrowRight" && state.tourActive) { e.preventDefault(); stepGuidedTour(1); }
+  else if (e.code === "ArrowLeft" && state.tourActive) { e.preventDefault(); stepGuidedTour(-1); }
   else if (e.key === "h" || e.key === "H") toggleHud();
   else if (e.key === "i" || e.key === "I") {
     if (state.focusTarget) {
@@ -3566,6 +3788,9 @@ window.livelyPropertyListener = function (name, val) {
     if (cometsCheck) cometsCheck.checked = state.showComets;
   } else if (name === "showHud") {
     toggleHud(Boolean(val));
+  } else if (name === "guidedTour") {
+    if (Boolean(val)) startGuidedTour();
+    else stopGuidedTour();
   } else if (name === "useWebcamBridge") {
     state.useWebcamBridge = Boolean(val);
     if (bridgeCheck) bridgeCheck.checked = state.useWebcamBridge;
@@ -3664,6 +3889,10 @@ if (isWallpaperMode) {
 }
 
 loadScene(initialScene);
+syncTourUI();
+if (urlParams.get("tour") === "1") {
+  startGuidedTour();
+}
 updateStatus("Mouse Mode", "warn", "Starting webcam automatically… (move mouse anytime to preview).");
 requestAnimationFrame(animate);
 reportDebug("boot");

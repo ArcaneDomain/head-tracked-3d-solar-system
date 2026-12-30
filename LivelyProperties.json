@@ -59,6 +59,11 @@
     "value": false,
     "text": "Show On-Screen HUD"
   },
+  "guidedTour": {
+    "type": "checkbox",
+    "value": false,
+    "text": "Guided Solar System Tour"
+  },
   "useWebcamBridge": {
     "type": "checkbox",
     "value": true,
